@@ -1,0 +1,1652 @@
+{
+  "places": [
+    {
+      "id": "east9",
+      "name": "东九教学楼",
+      "anchor": [
+        -393.46,
+        22.08,
+        143.67
+      ],
+      "focusDistance": 448,
+      "aliases": [
+        "东九楼",
+        "东九",
+        "东九教学大楼",
+        "东9楼"
+      ]
+    },
+    {
+      "id": "canteen",
+      "name": "韵苑食堂",
+      "anchor": [
+        92.72,
+        11.57,
+        23.3
+      ],
+      "focusDistance": 225,
+      "aliases": [
+        "韵苑学生食堂",
+        "韵苑餐厅"
+      ],
+      "diningHall": true
+    },
+    {
+      "id": "west2",
+      "name": "西二食堂",
+      "anchor": [
+        -2477.97,
+        23.99,
+        86.03
+      ],
+      "focusDistance": 260,
+      "aliases": [
+        "西二餐厅"
+      ],
+      "diningHall": true
+    },
+    {
+      "id": "baijingyuan",
+      "name": "百景园餐厅",
+      "anchor": [
+        -2230.12,
+        25.86,
+        -142.2
+      ],
+      "focusDistance": 300,
+      "aliases": [
+        "百景园"
+      ],
+      "diningHall": true
+    },
+    {
+      "id": "jixianlou",
+      "name": "集贤楼",
+      "anchor": [
+        -1344.2,
+        29.39,
+        28.26
+      ],
+      "focusDistance": 240,
+      "aliases": [
+        "集贤楼餐厅"
+      ],
+      "diningHall": true
+    },
+    {
+      "id": "east1canteen",
+      "name": "东一食堂",
+      "anchor": [
+        -1114.62,
+        22.39,
+        391.63
+      ],
+      "focusDistance": 215,
+      "aliases": [
+        "东一餐厅"
+      ],
+      "diningHall": true
+    },
+    {
+      "id": "east3canteen",
+      "name": "东三食堂",
+      "anchor": [
+        -1023.03,
+        20.24,
+        426.49
+      ],
+      "focusDistance": 215,
+      "aliases": [
+        "东三餐厅"
+      ],
+      "diningHall": true
+    },
+    {
+      "id": "west3canteen",
+      "name": "西三食堂",
+      "anchor": [
+        -2491.3,
+        22.1,
+        18.66
+      ],
+      "focusDistance": 215,
+      "aliases": [
+        "西三餐厅"
+      ],
+      "diningHall": true
+    },
+    {
+      "id": "baihuiyuan",
+      "name": "百惠园食堂",
+      "anchor": [
+        -2530.17,
+        15.68,
+        287.79
+      ],
+      "focusDistance": 245,
+      "aliases": [
+        "百惠园"
+      ],
+      "diningHall": true
+    },
+    {
+      "id": "jijinyuan",
+      "name": "集锦园",
+      "anchor": [
+        -1544.81,
+        34.18,
+        -219.63
+      ],
+      "focusDistance": 210,
+      "aliases": [
+        "集锦园餐厅"
+      ],
+      "diningHall": true
+    },
+    {
+      "id": "yuyuan",
+      "name": "喻园餐厅",
+      "anchor": [
+        -1555.5,
+        31.88,
+        -159.96
+      ],
+      "focusDistance": 225,
+      "aliases": [
+        "喻园食堂"
+      ],
+      "diningHall": true
+    },
+    {
+      "id": "track",
+      "name": "东操场",
+      "anchor": [
+        29.11,
+        3.66,
+        202.83
+      ],
+      "focusDistance": 400,
+      "aliases": [
+        "东区操场",
+        "东操",
+        "韵苑操场",
+        "东区韵苑操场",
+        "东田径场",
+        "东区田径场",
+        "韵苑田径场"
+      ]
+    },
+    {
+      "id": "west12",
+      "name": "西十二楼",
+      "anchor": [
+        -2232.93,
+        40.83,
+        651.16
+      ],
+      "focusDistance": 410,
+      "aliases": [
+        "西十二教学楼",
+        "西十二",
+        "西12楼"
+      ]
+    },
+    {
+      "id": "west5",
+      "name": "西五楼",
+      "anchor": [
+        -2040.9,
+        30.95,
+        460.73
+      ],
+      "focusDistance": 280,
+      "aliases": [
+        "西五教学楼",
+        "西五",
+        "西5楼"
+      ]
+    },
+    {
+      "id": "westfield",
+      "name": "西操场",
+      "anchor": [
+        -2392.67,
+        9.57,
+        242.18
+      ],
+      "focusDistance": 360,
+      "aliases": [
+        "西区操场",
+        "西操",
+        "西田径场",
+        "西区田径场"
+      ]
+    },
+    {
+      "id": "centerfield",
+      "name": "中心操场",
+      "anchor": [
+        -1129.72,
+        9.29,
+        571.27
+      ],
+      "focusDistance": 450,
+      "aliases": [
+        "中心田径场",
+        "中操",
+        "中操场",
+        "中区操场",
+        "中田径场"
+      ]
+    },
+    {
+      "id": "lakebridge",
+      "name": "喻家路跨水桥",
+      "anchor": [
+        9.52,
+        2.34,
+        67.5
+      ],
+      "focusDistance": 116,
+      "aliases": [
+        "喻家路桥"
+      ]
+    },
+    {
+      "id": "peak",
+      "name": "喻家山",
+      "anchor": [
+        -1229.17,
+        130.99,
+        -641.69
+      ],
+      "focusDistance": 690,
+      "aliases": [
+        "喻家山顶"
+      ]
+    },
+    {
+      "id": "building-way-1528957941",
+      "name": "韵苑篮球场",
+      "anchor": [
+        198.93,
+        8.08,
+        151.83
+      ],
+      "focusDistance": 324,
+      "aliases": [
+        "东区篮球场",
+        "东操篮球场"
+      ]
+    },
+    {
+      "id": "building-way-1528957955",
+      "name": "韵苑网球场",
+      "anchor": [
+        268.03,
+        9.93,
+        205.63
+      ],
+      "focusDistance": 296,
+      "aliases": [
+        "东区网球场",
+        "东网球场",
+        "东操网球场",
+        "韵苑网球中心",
+        "华中科技大学东校区-网球场"
+      ]
+    },
+    {
+      "id": "building-way-1528957965",
+      "name": "韵苑排球场",
+      "anchor": [
+        301.82,
+        10.9,
+        157.35
+      ],
+      "focusDistance": 116,
+      "aliases": [
+        "东区排球场",
+        "东操排球场"
+      ]
+    },
+    {
+      "id": "building-way-1528957953",
+      "name": "韵苑五人制足球场",
+      "anchor": [
+        253.84,
+        10.16,
+        116.27
+      ],
+      "focusDistance": 120,
+      "aliases": [
+        "东区五人制足球场",
+        "韵苑小足球场"
+      ]
+    },
+    {
+      "id": "building-way-1023821174",
+      "name": "东操场足球场",
+      "anchor": [
+        35.05,
+        4.31,
+        203.82
+      ],
+      "focusDistance": 300,
+      "aliases": [
+        "东区足球场",
+        "东操足球场",
+        "东足球场"
+      ]
+    },
+    {
+      "id": "building-way-988817172",
+      "name": "中心操场篮球场",
+      "anchor": [
+        -1197.21,
+        13.04,
+        544.16
+      ],
+      "focusDistance": 399,
+      "aliases": [
+        "中操篮球场",
+        "中操场篮球场",
+        "中心篮球场"
+      ]
+    },
+    {
+      "id": "building-way-988817193",
+      "name": "中心操场排球场",
+      "anchor": [
+        -1203.09,
+        15.0,
+        635.29
+      ],
+      "focusDistance": 156,
+      "aliases": [
+        "中操排球场",
+        "中心排球场"
+      ]
+    },
+    {
+      "id": "building-way-1023153578",
+      "name": "中心操场网球场",
+      "anchor": [
+        -925.93,
+        10.28,
+        693.12
+      ],
+      "focusDistance": 224,
+      "aliases": [
+        "中操网球场",
+        "中心网球场"
+      ]
+    },
+    {
+      "id": "building-way-1023544701",
+      "name": "中心操场足球场",
+      "anchor": [
+        -1091.7,
+        9.69,
+        592.42
+      ],
+      "focusDistance": 297,
+      "aliases": [
+        "中操足球场",
+        "中心足球场"
+      ]
+    },
+    {
+      "id": "building-way-1528957969",
+      "name": "中心操场户外拓展场",
+      "anchor": [
+        -987.51,
+        11.81,
+        516.53
+      ],
+      "focusDistance": 207,
+      "aliases": [
+        "中操户外拓展场",
+        "中心操场攀岩场"
+      ]
+    },
+    {
+      "id": "building-way-103801724",
+      "name": "东一楼网球场",
+      "anchor": [
+        -1522.95,
+        23.88,
+        164.44
+      ],
+      "focusDistance": 131,
+      "aliases": []
+    },
+    {
+      "id": "building-way-1013143271",
+      "name": "西操场东篮球场",
+      "anchor": [
+        -2259.71,
+        12.57,
+        256.67
+      ],
+      "focusDistance": 312,
+      "aliases": [
+        "西区东篮球场"
+      ]
+    },
+    {
+      "id": "building-way-1013143283",
+      "name": "西操场西篮球场",
+      "anchor": [
+        -2419.83,
+        9.69,
+        256.69
+      ],
+      "focusDistance": 199,
+      "aliases": [
+        "西区西篮球场"
+      ]
+    },
+    {
+      "id": "building-way-1013143263",
+      "name": "西操场排球场",
+      "anchor": [
+        -2410.63,
+        10.23,
+        325.56
+      ],
+      "focusDistance": 171,
+      "aliases": [
+        "西区排球场",
+        "西操排球场"
+      ]
+    },
+    {
+      "id": "building-way-1013143289",
+      "name": "西操场东五人制足球场",
+      "anchor": [
+        -2277.51,
+        12.84,
+        163.67
+      ],
+      "focusDistance": 157,
+      "aliases": [
+        "西区东五人制足球场"
+      ]
+    },
+    {
+      "id": "building-way-1013143291",
+      "name": "西操场西五人制足球场",
+      "anchor": [
+        -2429.24,
+        10.78,
+        189.36
+      ],
+      "focusDistance": 153,
+      "aliases": [
+        "西区西五人制足球场"
+      ]
+    },
+    {
+      "id": "building-way-1023639994",
+      "name": "西操场足球场",
+      "anchor": [
+        -2343.72,
+        10.52,
+        235.08
+      ],
+      "focusDistance": 310,
+      "aliases": [
+        "西区足球场",
+        "西操足球场",
+        "西足球场"
+      ]
+    },
+    {
+      "id": "building-way-687893818",
+      "name": "西操场网球场",
+      "anchor": [
+        -2505.43,
+        9.37,
+        199.09
+      ],
+      "focusDistance": 321,
+      "aliases": [
+        "西区网球场",
+        "西操网球场",
+        "西网球场"
+      ]
+    },
+    {
+      "id": "building-relation-13705821",
+      "name": "新光电信息大楼",
+      "anchor": [
+        284.29,
+        34.7,
+        828.6
+      ],
+      "focusDistance": 650,
+      "aliases": [
+        "光电信息大楼"
+      ]
+    },
+    {
+      "id": "building-relation-20305055",
+      "name": "新动模实验室",
+      "anchor": [
+        -2103.41,
+        28.82,
+        565.28
+      ],
+      "focusDistance": 182,
+      "aliases": []
+    },
+    {
+      "id": "building-relation-20970638",
+      "name": "东十二楼",
+      "anchor": [
+        299.59,
+        22.95,
+        363.15
+      ],
+      "focusDistance": 381,
+      "aliases": [
+        "东十二教学楼",
+        "东12楼"
+      ]
+    },
+    {
+      "id": "building-relation-20973246",
+      "name": "先进制造大楼东楼",
+      "anchor": [
+        -1156.57,
+        34.25,
+        168.38
+      ],
+      "focusDistance": 392,
+      "aliases": [
+        "先进制造大楼东",
+        "先进制造东楼"
+      ]
+    },
+    {
+      "id": "building-relation-20973247",
+      "name": "逸夫图书馆",
+      "anchor": [
+        -1814.35,
+        27.73,
+        223.99
+      ],
+      "focusDistance": 246,
+      "aliases": []
+    },
+    {
+      "id": "building-way-98865824",
+      "name": "工程实训中心",
+      "anchor": [
+        596.09,
+        28.17,
+        204.71
+      ],
+      "focusDistance": 298,
+      "aliases": [
+        "工程训练中心",
+        "工程实践创新中心"
+      ]
+    },
+    {
+      "id": "building-way-98865829",
+      "name": "环境学院东区用房",
+      "anchor": [
+        476.2,
+        23.28,
+        241.78
+      ],
+      "focusDistance": 284,
+      "aliases": []
+    },
+    {
+      "id": "building-way-98867867",
+      "name": "东十七楼",
+      "anchor": [
+        -543.49,
+        18.37,
+        431.84
+      ],
+      "focusDistance": 591,
+      "aliases": [
+        "东17楼",
+        "电信学院",
+        "电子信息与通信学院"
+      ]
+    },
+    {
+      "id": "building-way-98867881",
+      "name": "东十一楼",
+      "anchor": [
+        232.26,
+        44.49,
+        438.82
+      ],
+      "focusDistance": 266,
+      "aliases": [
+        "生命科学与技术学院"
+      ]
+    },
+    {
+      "id": "building-way-98868030",
+      "name": "管理学院",
+      "anchor": [
+        -1382.15,
+        31.81,
+        -89.41
+      ],
+      "focusDistance": 450,
+      "aliases": []
+    },
+    {
+      "id": "building-way-98868568",
+      "name": "大学生活动中心",
+      "anchor": [
+        -1592.46,
+        30.5,
+        25.54
+      ],
+      "focusDistance": 254,
+      "aliases": []
+    },
+    {
+      "id": "building-way-98868572",
+      "name": "逸夫科技楼",
+      "anchor": [
+        -1775.73,
+        61.27,
+        101.97
+      ],
+      "focusDistance": 264,
+      "aliases": [
+        "逸夫科技大楼",
+        "逸夫科技楼北楼",
+        "科技楼",
+        "科技楼北楼",
+        "逸夫科技楼北",
+        "逸夫科技大楼北",
+        "科技楼北",
+        "科技楼东",
+        "逸夫科技楼东"
+      ]
+    },
+    {
+      "id": "building-way-98869006",
+      "name": "南一楼",
+      "anchor": [
+        -1657.18,
+        50.22,
+        560.83
+      ],
+      "focusDistance": 580,
+      "aliases": []
+    },
+    {
+      "id": "building-way-98869012",
+      "name": "南四楼",
+      "anchor": [
+        -1906.35,
+        32.96,
+        644.45
+      ],
+      "focusDistance": 271,
+      "aliases": []
+    },
+    {
+      "id": "building-way-102751875",
+      "name": "财务处",
+      "anchor": [
+        -1558.4,
+        32.35,
+        8.27
+      ],
+      "focusDistance": 118,
+      "aliases": []
+    },
+    {
+      "id": "building-way-102751879",
+      "name": "南九楼",
+      "anchor": [
+        -1634.23,
+        30.77,
+        107.65
+      ],
+      "focusDistance": 122,
+      "aliases": []
+    },
+    {
+      "id": "building-way-103495014",
+      "name": "东十楼（继续教育学院）",
+      "anchor": [
+        144.71,
+        13.34,
+        525.74
+      ],
+      "focusDistance": 171,
+      "aliases": [
+        "东十楼",
+        "东10楼",
+        "继续教育学院",
+        "教育培训学院"
+      ]
+    },
+    {
+      "id": "building-way-103495732",
+      "name": "东三楼",
+      "anchor": [
+        -1398.68,
+        26.87,
+        366.84
+      ],
+      "focusDistance": 208,
+      "aliases": []
+    },
+    {
+      "id": "building-way-103495733",
+      "name": "西二楼",
+      "anchor": [
+        -2235.34,
+        27.98,
+        478.48
+      ],
+      "focusDistance": 199,
+      "aliases": []
+    },
+    {
+      "id": "building-way-103495734",
+      "name": "西八楼",
+      "anchor": [
+        -2460.21,
+        18.58,
+        139.72
+      ],
+      "focusDistance": 95,
+      "aliases": []
+    },
+    {
+      "id": "building-way-103495740",
+      "name": "化学楼",
+      "anchor": [
+        -2234.25,
+        26.98,
+        385.2
+      ],
+      "focusDistance": 151,
+      "aliases": []
+    },
+    {
+      "id": "building-way-103495754",
+      "name": "西一楼",
+      "anchor": [
+        -2352.88,
+        23.02,
+        391.89
+      ],
+      "focusDistance": 246,
+      "aliases": []
+    },
+    {
+      "id": "building-way-103495756",
+      "name": "东六楼",
+      "anchor": [
+        -1308.6,
+        24.79,
+        401.59
+      ],
+      "focusDistance": 162,
+      "aliases": []
+    },
+    {
+      "id": "building-way-103757019",
+      "name": "东校区医院",
+      "anchor": [
+        101.77,
+        12.37,
+        682.48
+      ],
+      "focusDistance": 172,
+      "aliases": []
+    },
+    {
+      "id": "building-way-103757331",
+      "name": "医学图像信息研究中心",
+      "anchor": [
+        578.04,
+        25.31,
+        116.52
+      ],
+      "focusDistance": 115,
+      "aliases": [
+        "医学图像信息中心"
+      ]
+    },
+    {
+      "id": "building-way-103757340",
+      "name": "智能互联网技术湖北省重点实验室",
+      "anchor": [
+        568.15,
+        24.41,
+        285.57
+      ],
+      "focusDistance": 131,
+      "aliases": [
+        "智能互联网湖北省重点实验室",
+        "湖北省智能互联网技术重点实验室"
+      ]
+    },
+    {
+      "id": "building-way-103791871",
+      "name": "东七楼",
+      "anchor": [
+        -1178.89,
+        25.41,
+        411.04
+      ],
+      "focusDistance": 185,
+      "aliases": []
+    },
+    {
+      "id": "building-way-103791873",
+      "name": "教育科学研究院",
+      "anchor": [
+        -1248.68,
+        28.24,
+        422.89
+      ],
+      "focusDistance": 130,
+      "aliases": []
+    },
+    {
+      "id": "building-way-103793033",
+      "name": "东四楼",
+      "anchor": [
+        -1237.61,
+        24.33,
+        382.52
+      ],
+      "focusDistance": 206,
+      "aliases": []
+    },
+    {
+      "id": "building-way-103793034",
+      "name": "东五楼",
+      "anchor": [
+        -1224.62,
+        27.5,
+        314.21
+      ],
+      "focusDistance": 300,
+      "aliases": [
+        "东五教学楼",
+        "东5楼"
+      ]
+    },
+    {
+      "id": "building-way-103797819",
+      "name": "东三十一楼（欣苑一栋）",
+      "anchor": [
+        -1089.67,
+        27.47,
+        105.26
+      ],
+      "focusDistance": 214,
+      "aliases": [
+        "东三十一楼",
+        "东31楼",
+        "欣苑一栋",
+        "数学与统计学院"
+      ]
+    },
+    {
+      "id": "building-way-103797826",
+      "name": "东三十二楼",
+      "anchor": [
+        -964.8,
+        24.73,
+        106.06
+      ],
+      "focusDistance": 106,
+      "aliases": [
+        "东32楼"
+      ]
+    },
+    {
+      "id": "building-way-103801507",
+      "name": "先进制造大楼西楼",
+      "anchor": [
+        -1368.67,
+        29.53,
+        157.16
+      ],
+      "focusDistance": 227,
+      "aliases": [
+        "先进制造西楼"
+      ]
+    },
+    {
+      "id": "building-way-103802937",
+      "name": "东八楼",
+      "anchor": [
+        -1438.51,
+        30.53,
+        237.74
+      ],
+      "focusDistance": 191,
+      "aliases": []
+    },
+    {
+      "id": "building-way-103802938",
+      "name": "东一楼",
+      "anchor": [
+        -1390.94,
+        30.03,
+        257.24
+      ],
+      "focusDistance": 415,
+      "aliases": []
+    },
+    {
+      "id": "building-way-103803531",
+      "name": "东二楼",
+      "anchor": [
+        -1504.39,
+        28.51,
+        355.16
+      ],
+      "focusDistance": 250,
+      "aliases": []
+    },
+    {
+      "id": "building-way-103804153",
+      "name": "防伪工程研究中心／材料系／燃料电池研究中心",
+      "anchor": [
+        -1397.15,
+        38.24,
+        656.44
+      ],
+      "focusDistance": 176,
+      "aliases": []
+    },
+    {
+      "id": "building-way-103806199",
+      "name": "南六楼",
+      "anchor": [
+        -1640.37,
+        32.39,
+        531.4
+      ],
+      "focusDistance": 203,
+      "aliases": [
+        "南6楼",
+        "南六楼计算中心"
+      ]
+    },
+    {
+      "id": "building-way-103806948",
+      "name": "南三楼",
+      "anchor": [
+        -1844.79,
+        33.69,
+        502.59
+      ],
+      "focusDistance": 199,
+      "aliases": []
+    },
+    {
+      "id": "building-way-103806950",
+      "name": "南二楼",
+      "anchor": [
+        -1865.42,
+        32.72,
+        566.59
+      ],
+      "focusDistance": 205,
+      "aliases": []
+    },
+    {
+      "id": "building-way-104350701",
+      "name": "东区幼儿园",
+      "anchor": [
+        -41.88,
+        18.74,
+        816.51
+      ],
+      "focusDistance": 166,
+      "aliases": []
+    },
+    {
+      "id": "building-way-104634491",
+      "name": "西十一楼",
+      "anchor": [
+        -2145.09,
+        26.21,
+        367.63
+      ],
+      "focusDistance": 169,
+      "aliases": []
+    },
+    {
+      "id": "building-way-104634492",
+      "name": "压缩机实验室（西十一楼旁）",
+      "anchor": [
+        -2165.88,
+        25.15,
+        350.67
+      ],
+      "focusDistance": 123,
+      "aliases": []
+    },
+    {
+      "id": "building-way-104634497",
+      "name": "西三楼",
+      "anchor": [
+        -2120.11,
+        28.38,
+        494.37
+      ],
+      "focusDistance": 214,
+      "aliases": []
+    },
+    {
+      "id": "building-way-104634498",
+      "name": "西四楼",
+      "anchor": [
+        -2090.35,
+        28.99,
+        364.56
+      ],
+      "focusDistance": 118,
+      "aliases": []
+    },
+    {
+      "id": "building-way-104635018",
+      "name": "水利机械楼（水机楼）",
+      "anchor": [
+        -2054.42,
+        28.41,
+        403.66
+      ],
+      "focusDistance": 113,
+      "aliases": [
+        "水机楼",
+        "水利机械楼"
+      ]
+    },
+    {
+      "id": "building-way-104635023",
+      "name": "主校区图书馆老馆",
+      "anchor": [
+        -1839.5,
+        28.64,
+        305.22
+      ],
+      "focusDistance": 255,
+      "aliases": []
+    },
+    {
+      "id": "building-way-104635261",
+      "name": "师生服务中心",
+      "anchor": [
+        -1631.26,
+        28.57,
+        319.34
+      ],
+      "focusDistance": 134,
+      "aliases": []
+    },
+    {
+      "id": "building-way-104635265",
+      "name": "校史馆",
+      "anchor": [
+        -1714.7,
+        29.76,
+        345.83
+      ],
+      "focusDistance": 314,
+      "aliases": []
+    },
+    {
+      "id": "building-way-104778735",
+      "name": "材料学院",
+      "anchor": [
+        -907.94,
+        22.96,
+        237.41
+      ],
+      "focusDistance": 235,
+      "aliases": []
+    },
+    {
+      "id": "building-way-104778738",
+      "name": "动力机械与内燃机实验室",
+      "anchor": [
+        -889.85,
+        24.5,
+        277.25
+      ],
+      "focusDistance": 219,
+      "aliases": []
+    },
+    {
+      "id": "building-way-105248531",
+      "name": "西六楼",
+      "anchor": [
+        -2022.03,
+        30.48,
+        535.62
+      ],
+      "focusDistance": 197,
+      "aliases": []
+    },
+    {
+      "id": "building-way-105248630",
+      "name": "结构楼",
+      "anchor": [
+        -2020.34,
+        29.93,
+        570.23
+      ],
+      "focusDistance": 143,
+      "aliases": []
+    },
+    {
+      "id": "building-way-105249136",
+      "name": "压缩机实验室（西七楼附近）",
+      "anchor": [
+        -2397.23,
+        19.29,
+        381.89
+      ],
+      "focusDistance": 114,
+      "aliases": []
+    },
+    {
+      "id": "building-way-105249137",
+      "name": "西七楼",
+      "anchor": [
+        -2392.18,
+        20.71,
+        409.41
+      ],
+      "focusDistance": 142,
+      "aliases": []
+    },
+    {
+      "id": "building-way-105249142",
+      "name": "西十楼",
+      "anchor": [
+        -2497.99,
+        20.61,
+        364.82
+      ],
+      "focusDistance": 129,
+      "aliases": []
+    },
+    {
+      "id": "building-way-105249245",
+      "name": "热态实验室",
+      "anchor": [
+        -2471.13,
+        18.4,
+        423.08
+      ],
+      "focusDistance": 132,
+      "aliases": []
+    },
+    {
+      "id": "building-way-110400074",
+      "name": "大电机实验室",
+      "anchor": [
+        -2220.86,
+        28.81,
+        576.13
+      ],
+      "focusDistance": 136,
+      "aliases": []
+    },
+    {
+      "id": "building-way-110400076",
+      "name": "电机楼",
+      "anchor": [
+        -2210.51,
+        28.72,
+        559.44
+      ],
+      "focusDistance": 65,
+      "aliases": []
+    },
+    {
+      "id": "building-way-110400089",
+      "name": "西九楼",
+      "anchor": [
+        -2287.19,
+        27.56,
+        530.91
+      ],
+      "focusDistance": 178,
+      "aliases": []
+    },
+    {
+      "id": "building-way-110400461",
+      "name": "电气楼（清洁能源学科大楼侧）",
+      "anchor": [
+        -2371.75,
+        23.66,
+        463.61
+      ],
+      "focusDistance": 200,
+      "aliases": []
+    },
+    {
+      "id": "building-way-110400797",
+      "name": "清洁能源学科大楼",
+      "anchor": [
+        -2450.93,
+        21.5,
+        486.87
+      ],
+      "focusDistance": 152,
+      "aliases": []
+    },
+    {
+      "id": "building-way-110402947",
+      "name": "低温实验室",
+      "anchor": [
+        -2492.97,
+        16.57,
+        322.21
+      ],
+      "focusDistance": 128,
+      "aliases": []
+    },
+    {
+      "id": "building-way-110403137",
+      "name": "制冷低温实验室",
+      "anchor": [
+        -2483.03,
+        15.72,
+        281.01
+      ],
+      "focusDistance": 113,
+      "aliases": []
+    },
+    {
+      "id": "building-way-110403420",
+      "name": "西区环境学院小楼",
+      "anchor": [
+        -2402.47,
+        17.9,
+        357.82
+      ],
+      "focusDistance": 113,
+      "aliases": []
+    },
+    {
+      "id": "building-way-200387857",
+      "name": "公共管理学院",
+      "anchor": [
+        -1341.44,
+        30.56,
+        -35.69
+      ],
+      "focusDistance": 215,
+      "aliases": [
+        "公管学院"
+      ]
+    },
+    {
+      "id": "building-way-221156586",
+      "name": "亮胜楼（启明学院）",
+      "anchor": [
+        -14.59,
+        47.23,
+        648.62
+      ],
+      "focusDistance": 146,
+      "aliases": [
+        "亮胜楼",
+        "启明学院"
+      ]
+    },
+    {
+      "id": "building-way-390176356",
+      "name": "经济学院",
+      "anchor": [
+        -1487.87,
+        34.46,
+        -58.48
+      ],
+      "focusDistance": 208,
+      "aliases": []
+    },
+    {
+      "id": "building-way-1007360991",
+      "name": "游泳馆",
+      "anchor": [
+        -1483.85,
+        40.96,
+        727.47
+      ],
+      "focusDistance": 254,
+      "aliases": [
+        "恒温游泳馆",
+        "游泳综合馆",
+        "校游泳馆",
+        "游泳馆泳池"
+      ]
+    },
+    {
+      "id": "building-way-1012485922",
+      "name": "现代制造展示中心",
+      "anchor": [
+        -1365.35,
+        29.3,
+        221.0
+      ],
+      "focusDistance": 100,
+      "aliases": []
+    },
+    {
+      "id": "building-way-1015415257",
+      "name": "精密重力测量科学中心",
+      "anchor": [
+        -1347.29,
+        51.06,
+        -371.55
+      ],
+      "focusDistance": 508,
+      "aliases": [
+        "精密重力测量（一期）",
+        "国家精密重力测量科学中心",
+        "精密重力测量一期"
+      ]
+    },
+    {
+      "id": "building-way-1023153334",
+      "name": "精密重力测量二期",
+      "anchor": [
+        -1676.28,
+        49.86,
+        -392.38
+      ],
+      "focusDistance": 171,
+      "aliases": []
+    },
+    {
+      "id": "building-way-1023153335",
+      "name": "精密重力测量科学中心B栋",
+      "anchor": [
+        -1725.63,
+        47.69,
+        -415.78
+      ],
+      "focusDistance": 388,
+      "aliases": [
+        "精重大楼B栋",
+        "国家精密重力测量科学中心B栋"
+      ]
+    },
+    {
+      "id": "building-way-1023153413",
+      "name": "档案馆新楼",
+      "anchor": [
+        -1871.89,
+        26.91,
+        93.35
+      ],
+      "focusDistance": 90,
+      "aliases": []
+    },
+    {
+      "id": "building-way-1023153414",
+      "name": "主校区图书馆",
+      "anchor": [
+        -1903.14,
+        29.53,
+        222.95
+      ],
+      "focusDistance": 330,
+      "aliases": []
+    },
+    {
+      "id": "building-way-1023153421",
+      "name": "电气楼（西二楼侧）",
+      "anchor": [
+        -2297.63,
+        25.53,
+        462.01
+      ],
+      "focusDistance": 160,
+      "aliases": []
+    },
+    {
+      "id": "building-way-1023153563",
+      "name": "光谷体育馆",
+      "anchor": [
+        -1218.28,
+        45.38,
+        742.88
+      ],
+      "focusDistance": 305,
+      "aliases": [
+        "光体",
+        "光谷体育馆主馆",
+        "光谷体育馆副馆",
+        "光谷体育馆羽毛球馆",
+        "光谷体育馆羽毛球场"
+      ]
+    },
+    {
+      "id": "building-way-1023153586",
+      "name": "快速制造中心",
+      "anchor": [
+        -1337.93,
+        29.47,
+        651.79
+      ],
+      "focusDistance": 77,
+      "aliases": []
+    },
+    {
+      "id": "building-way-1023153587",
+      "name": "南五楼",
+      "anchor": [
+        -1443.87,
+        34.61,
+        647.14
+      ],
+      "focusDistance": 206,
+      "aliases": []
+    },
+    {
+      "id": "building-way-1023544711",
+      "name": "恩明楼（软件学院）",
+      "anchor": [
+        -71.68,
+        45.7,
+        643.26
+      ],
+      "focusDistance": 144,
+      "aliases": [
+        "恩明楼",
+        "软件学院"
+      ]
+    },
+    {
+      "id": "building-way-1228689191",
+      "name": "计算机与人工智能大楼",
+      "anchor": [
+        -56.24,
+        7.63,
+        494.68
+      ],
+      "focusDistance": 612,
+      "aliases": [
+        "计算机与人工智能学院大楼",
+        "计智楼"
+      ]
+    },
+    {
+      "id": "building-way-1300552202",
+      "name": "大禹科技楼",
+      "anchor": [
+        -2380.85,
+        25.08,
+        544.63
+      ],
+      "focusDistance": 199,
+      "aliases": [
+        "大禹楼"
+      ]
+    },
+    {
+      "id": "building-way-103488139",
+      "name": "韵苑体育馆",
+      "anchor": [
+        362.64,
+        23.09,
+        175.42
+      ],
+      "focusDistance": 193,
+      "aliases": [
+        "东区体育馆",
+        "东体育馆",
+        "韵苑羽毛球馆",
+        "韵苑体育馆羽毛球馆",
+        "韵苑体育馆羽毛球场"
+      ]
+    },
+    {
+      "id": "building-way-1487082912",
+      "name": "液压机械零件室及海水测试中心",
+      "anchor": [
+        -895.94,
+        24.37,
+        300.89
+      ],
+      "focusDistance": 206,
+      "aliases": []
+    },
+    {
+      "id": "building-way-1487082915",
+      "name": "水电能源实验室",
+      "anchor": [
+        -2101.12,
+        27.01,
+        410.85
+      ],
+      "focusDistance": 82,
+      "aliases": []
+    },
+    {
+      "id": "building-way-1487082916",
+      "name": "水工实验室",
+      "anchor": [
+        -2131.49,
+        27.1,
+        433.52
+      ],
+      "focusDistance": 185,
+      "aliases": [
+        "水工楼"
+      ]
+    },
+    {
+      "id": "building-way-1528757551",
+      "name": "恩明楼与亮胜楼裙楼",
+      "anchor": [
+        -43.14,
+        13.43,
+        645.94
+      ],
+      "focusDistance": 139,
+      "aliases": []
+    },
+    {
+      "id": "building-way-1528957988",
+      "name": "船模操纵实验室（船池实验楼）",
+      "anchor": [
+        -1043.33,
+        32.76,
+        -143.64
+      ],
+      "focusDistance": 507,
+      "aliases": [
+        "船模操纵实验室",
+        "船池实验楼"
+      ]
+    },
+    {
+      "id": "building-way-103495766",
+      "name": "球类馆",
+      "anchor": [
+        -2176.65,
+        23.52,
+        244.93
+      ],
+      "focusDistance": 133,
+      "aliases": [
+        "西区球类馆",
+        "西球类馆",
+        "西边球类馆",
+        "西区体育馆",
+        "西边体育馆",
+        "西体育馆",
+        "西体羽毛球馆",
+        "西区体育馆羽毛球馆"
+      ]
+    },
+    {
+      "id": "building-way-98867853",
+      "name": "东校区图书馆",
+      "anchor": [
+        147.03,
+        14.06,
+        475.41
+      ],
+      "focusDistance": 135,
+      "aliases": []
+    },
+    {
+      "id": "building-way-105248532",
+      "name": "健身馆",
+      "anchor": [
+        -2179.2,
+        16.89,
+        206.37
+      ],
+      "focusDistance": 60,
+      "aliases": [
+        "西区健身馆",
+        "西边健身馆",
+        "西体健身中心",
+        "西体健身馆"
+      ]
+    }
+  ],
+  "kinds": [
+    {
+      "id": "course",
+      "label": "课程",
+      "activeLabel": "上课中",
+      "color": "#C76F4A"
+    },
+    {
+      "id": "activity",
+      "label": "活动",
+      "activeLabel": "进行中",
+      "color": "#4F8064"
+    }
+  ],
+  "outsideAliases": [
+    "同济校区",
+    "同济医学院",
+    "同济校区教学楼"
+  ]
+}

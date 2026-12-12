@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <title>Life in Hust · 活在华科大</title>
+  <path fill="#142d59" d="M2 2h27v2h2v20h-2v2h-9v2h5v3H7v-3h6v-2H3v-2H1V4h1z"/>
+  <path fill="#b9cbdc" d="M3 3h25v20H3zM15 24h3v5h-3zM9 29h14v1H9z"/>
+  <path fill="#fff" d="M3 3h25v1H4v18H3z"/><path fill="#183762" d="M5 5h21v15H5z"/>
+  <path fill="#2868bb" d="M6 6h19v13H6z"/><path fill="#3e8fce" d="M6 6h19v3H6z"/>
+  <g fill="#c8f76f"><path d="M7 12h3v6H7zM11 9h3v9h-3zM15 11h3v7h-3zM19 8h3v10h-3zM22 13h2v5h-2z"/></g>
+  <path fill="#244577" d="M12 11h1v2h-1zM12 15h1v2h-1zM20 10h1v2h-1zM20 14h1v2h-1z"/><path fill="#5a718b" d="M5 21h13v1H5z"/><path fill="#56a637" d="M23 21h2v1h-2z"/>
+</svg>

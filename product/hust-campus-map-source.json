@@ -1,0 +1,256 @@
+{
+  "dataset": "HUST main campus east/west real-world OpenStreetMap extract",
+  "retrieved_at": "2026-12-11T15:50:00.363615Z",
+  "started_at": "2026-12-11T15:49:35.493813Z",
+  "bbox": {
+    "crs": "EPSG:4326 / WGS84 longitude-latitude",
+    "west": 114.3945,
+    "south": 30.5065,
+    "east": 114.432,
+    "north": 30.5305
+  },
+  "source": {
+    "provider": "OpenStreetMap",
+    "endpoint": "https://api.openstreetmap.org/api/0.6/map",
+    "method": "GET /api/0.6/map; recursively split node-limit responses; original XML merged",
+    "deduplication_key": [
+      "element_type",
+      "id",
+      "version"
+    ],
+    "requests": [
+      {
+        "bbox": "114.3945000,30.5065000,114.4320000,30.5305000",
+        "url": "https://api.openstreetmap.org/api/0.6/map",
+        "elements": {
+          "node": 19637,
+          "way": 3001,
+          "relation": 144
+        }
+      }
+    ]
+  },
+  "counts": {
+    "node": 19637,
+    "way": 3001,
+    "relation": 144,
+    "total": 22782,
+    "building_ways_and_relations": 1236
+  },
+  "files": {
+    "osm_xml_gzip": "hust-campus-source.osm.gz",
+    "osm_xml_gzip_bytes": 448920,
+    "osm_xml_gzip_sha256": "0c79f8ec7be0083c9b76775104d6a009d1e673b28294967789a91c94a9000bb5"
+  },
+  "integrity": {
+    "unique_typed_osm_identities": 22782,
+    "duplicate_typed_osm_identities": 0,
+    "missing_way_node_references": 0,
+    "missing_listed_landmark_relation_members": 0,
+    "relation_scope": "The map API may omit remote members of route/boundary relations; downstream relation handling must tolerate those absent members. No member objects were invented."
+  },
+  "west_coverage": {
+    "window": {
+      "west": 114.3945,
+      "south": 30.5065,
+      "east_exclusive": 114.4188,
+      "north": 30.5305
+    },
+    "selection_rule": "Nodes inside this window; ways/relations having at least one referenced node inside it. The eastern bound is the former east-campus extract's western bound.",
+    "object_counts": {
+      "node": 11359,
+      "way": 2068,
+      "relation": 72,
+      "total": 13499
+    },
+    "building_counts": {
+      "way": 909,
+      "relation": 11,
+      "total": 920
+    },
+    "scope_note": "This geographic count includes every mapped object in the western window, including non-HUST areas such as CUG; it is not a hand-filtered or synthetic campus dataset."
+  },
+  "west_landmarks": {
+    "center_method": "Polygon centroid after local equirectangular scaling; approximate, not a surveyed control point.",
+    "bounds_order": ["west", "south", "east", "north"],
+    "items": [
+      {
+        "key": "west12",
+        "requested_name": "西十二教学楼",
+        "osm_type": "relation",
+        "osm_id": 13699933,
+        "osm_name": "西十二楼",
+        "exact_requested_name_tag_present": false,
+        "identification_note": "Use relation/13699933 for west12. The actual OSM name is 西十二楼; its outer way/98869688 is a member, not the landmark relation ID.",
+        "version": 2,
+        "osm_timestamp": "2022-07-21T17:07:29Z",
+        "osm_url": "https://www.openstreetmap.org/relation/13699933",
+        "region": "HUST west campus",
+        "tags": {
+          "amenity": "public_building",
+          "building": "university",
+          "name": "西十二楼",
+          "type": "multipolygon"
+        },
+        "approximate_center": {"lon": 114.4015798, "lat": 30.5111939},
+        "shape": {
+          "geometry": "multipolygon relation",
+          "bounds": [114.4006395, 30.5108433, 114.4025183, 30.5115492],
+          "approximate_footprint_area_m2": 6993,
+          "outer_way_ids": [98869688],
+          "inner_way_ids": [1023153420],
+          "referenced_vertex_count": 42
+        }
+      },
+      {
+        "key": "west_field",
+        "osm_type": "relation",
+        "osm_id": 13706665,
+        "osm_name": "西操场",
+        "version": 1,
+        "osm_timestamp": "2022-01-22T15:35:03Z",
+        "osm_url": "https://www.openstreetmap.org/relation/13706665",
+        "region": "HUST west campus",
+        "tags": {
+          "leisure": "pitch",
+          "name": "西操场",
+          "sport": "basketball;volleyball",
+          "type": "multipolygon"
+        },
+        "approximate_center": {"lon": 114.4009544, "lat": 30.5149446},
+        "shape": {
+          "geometry": "multipolygon relation",
+          "bounds": [114.3997445, 30.5138962, 114.4022533, 30.5159655],
+          "approximate_area_m2": 30211,
+          "outer_way_ids": [1023639994, 1023639996, 1023639995, 98868575],
+          "inner_way_count": 31,
+          "referenced_vertex_count": 201
+        }
+      },
+      {
+        "key": "west_field_soccer",
+        "osm_type": "way",
+        "osm_id": 1023639994,
+        "osm_name": "西操场足球场",
+        "version": 1,
+        "osm_timestamp": "2022-01-22T15:35:03Z",
+        "osm_url": "https://www.openstreetmap.org/way/1023639994",
+        "region": "HUST west campus",
+        "member_of_relation": 13706665,
+        "tags": {"name": "西操场足球场", "sport": "soccer"},
+        "approximate_center": {"lon": 114.4009608, "lat": 30.5149383},
+        "shape": {
+          "geometry": "closed way",
+          "bounds": [114.4005341, 30.5144258, 114.4013874, 30.5154508],
+          "approximate_area_m2": 6961,
+          "referenced_vertex_count": 5
+        }
+      },
+      {
+        "key": "west5",
+        "osm_type": "way",
+        "osm_id": 98869014,
+        "osm_name": "西五楼",
+        "version": 4,
+        "osm_timestamp": "2022-01-28T14:34:56Z",
+        "osm_url": "https://www.openstreetmap.org/way/98869014",
+        "region": "HUST west campus",
+        "tags": {"building": "yes", "name": "西五楼", "operator": "华中科技大学"},
+        "approximate_center": {"lon": 114.4042816, "lat": 30.512954},
+        "shape": {
+          "geometry": "closed way",
+          "bounds": [114.4037896, 30.5127255, 114.40475, 30.5131068],
+          "approximate_footprint_area_m2": 1658,
+          "referenced_vertex_count": 13
+        }
+      },
+      {
+        "key": "main_library",
+        "osm_type": "way",
+        "osm_id": 1023153414,
+        "osm_name": "主校区图书馆",
+        "version": 2,
+        "osm_timestamp": "2026-06-13T07:06:37Z",
+        "osm_url": "https://www.openstreetmap.org/way/1023153414",
+        "region": "HUST main/west campus library precinct",
+        "tags": {"amenity": "library", "building": "yes", "name": "主校区图书馆"},
+        "approximate_center": {"lon": 114.4057637, "lat": 30.514744},
+        "shape": {
+          "geometry": "closed way",
+          "bounds": [114.4053726, 30.5143969, 114.406409, 30.5153383],
+          "approximate_footprint_area_m2": 4184,
+          "referenced_vertex_count": 24
+        }
+      },
+      {
+        "key": "main_library_new",
+        "osm_type": "relation",
+        "osm_id": 20973247,
+        "osm_name": "主校区图书馆新馆 逸夫图书馆",
+        "version": 1,
+        "osm_timestamp": "2026-06-13T07:06:37Z",
+        "osm_url": "https://www.openstreetmap.org/relation/20973247",
+        "region": "HUST main/west campus library precinct",
+        "tags": {
+          "amenity": "library",
+          "building": "yes",
+          "name": "主校区图书馆新馆 逸夫图书馆",
+          "operator": "华中科技大学",
+          "type": "multipolygon"
+        },
+        "approximate_center": {"lon": 114.4061514, "lat": 30.515014},
+        "shape": {
+          "geometry": "multipolygon relation",
+          "bounds": [114.4056821, 30.5147246, 114.4065644, 30.5153173],
+          "approximate_footprint_area_m2": 3186,
+          "outer_way_ids": [104635024],
+          "inner_way_ids": [1528957987],
+          "referenced_vertex_count": 14
+        }
+      }
+    ]
+  },
+  "yujia_mountain_coverage": {
+    "covered": true,
+    "entire_mapped_hill_way_inside_requested_bbox": true,
+    "hill": {
+      "osm_type": "way",
+      "osm_id": 98870059,
+      "osm_name": "喻家山",
+      "version": 16,
+      "osm_timestamp": "2022-04-07T13:56:03Z",
+      "osm_url": "https://www.openstreetmap.org/way/98870059",
+      "tags": {"name": "喻家山", "natural": "hill"},
+      "approximate_center": {"lon": 114.4105197, "lat": 30.5237535},
+      "bounds": [114.399248, 30.5206091, 114.4219976, 30.5279016],
+      "approximate_area_m2": 1019887,
+      "referenced_vertex_count": 74
+    },
+    "peak": {
+      "osm_type": "node",
+      "osm_id": 6137806755,
+      "osm_name": "喻家山",
+      "version": 4,
+      "osm_timestamp": "2022-01-23T13:24:32Z",
+      "osm_url": "https://www.openstreetmap.org/node/6137806755",
+      "lon": 114.4125828,
+      "lat": 30.5228144,
+      "ele_tag_metres": 149.5,
+      "tags": {"ele": "149.5", "name": "喻家山", "name:zh": "喻家山", "natural": "peak"}
+    },
+    "relief_note": "The bbox covers the mapped hill outline and peak. OSM supplies the outline and one peak elevation tag, not a terrain surface; continuous relief must come from the separately sourced real DEM."
+  },
+  "attribution": "© OpenStreetMap contributors",
+  "license": {
+    "name": "Open Database License 1.0",
+    "url": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "copyright": "https://www.openstreetmap.org/copyright"
+  },
+  "notes": [
+    "All retained map objects come from the recorded OpenStreetMap responses; none are hand-authored.",
+    "Objects returned by the map API can extend beyond the bbox; clipping belongs to downstream geometry.",
+    "Boundary nodes, ways and relations are deduplicated by element type, ID and version.",
+    "Acquisition date: 2026-12-11 (UTC); exact response completion time is recorded in retrieved_at.",
+    "west12 is relation/13699933 (西十二楼); west_field is relation/13706665 (西操场); west5 is way/98869014 (西五楼)."
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "dataset": "HUST campus and immediate-surroundings independent building roofprints",
+  "retrieved_at": "2026-12-11T19:06:44.587886Z",
+  "started_at": "2026-12-11T19:06:38.631072Z",
+  "selection": {
+    "provider": "Overture Maps Foundation",
+    "release": "2026-11-18.0",
+    "type": "building",
+    "stac": "https://stac.overturemaps.org/2026-11-18.0/buildings/building/collection.json",
+    "s3": "s3://overturemaps-us-west-2/release/2026-11-18.0/theme=buildings/type=building/*",
+    "azure": "https://overturemapswestus2.blob.core.windows.net/release/2026-11-18.0/theme=buildings/type=building/*",
+    "method": "overturemaps download; pinned release and bbox; STAC-pruned GeoParquet ranges",
+    "bbox_wgs84": [
+      114.3945,
+      30.5065,
+      114.432,
+      30.5305
+    ],
+    "selected_source_dataset": "doi:10.5281/zenodo.8174931",
+    "selected_source_resource": "east_asian_buildings",
+    "inherited_osm_records_used_as_independent_geometry": false
+  },
+  "coordinate_reference_system": {
+    "download": "EPSG:4326 / WGS84 longitude-latitude (GeoJSON and Overture GeoParquet)",
+    "model": "Existing local metre projection; +X east, -Z north",
+    "gcj02": "No GCJ-02 coordinates or shift are used. Source WGS84 vertices are projected directly."
+  },
+  "counts": {
+    "total_raw_features": 2545,
+    "independent_east_asian_features": 1346,
+    "inherited_osm_features": 1199,
+    "source_combinations": {
+      "OpenStreetMap": 1199,
+      "doi:10.5281/zenodo.8174931": 1346
+    }
+  },
+  "files": {
+    "raw_overture_geojsonseq": "hust-campus-overture-buildings.geojsonseq",
+    "bytes": 1527081,
+    "sha256": "d1d6a138e20955124adbf2e7701649b8554a4dc57136eacc98dc0766988d09db"
+  },
+  "attribution": "Overture Maps Foundation; Qian Shi et al., A First High-quality Vector Data of Buildings in East Asian Countries (CC BY 4.0)",
+  "license": {
+    "overture_buildings_theme": {
+      "name": "ODbL 1.0",
+      "url": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "attribution": "https://docs.overturemaps.org/attribution/"
+    },
+    "selected_underlying_source": {
+      "name": "CC BY 4.0",
+      "url": "https://creativecommons.org/licenses/by/4.0/",
+      "landing_page": "https://zenodo.org/records/8174931",
+      "doi": "https://doi.org/10.5281/zenodo.8174931",
+      "creators": "Qian Shi, Jiajun Zhu, Zhengyu Liu, Haonan Guo, Mengxi Liu, Zihong Liu, Xiaoping Liu"
+    }
+  },
+  "source_evaluation": {
+    "microsoft_global_ml_building_footprints": {
+      "used": false,
+      "index": "https://bfppub.blob.core.windows.net/%24web/2026-11-12/dataset-links.csv",
+      "region_name_china_tiles_at_acquisition": 0,
+      "reason": "The pinned public index has no RegionName=China tiles; no Wuhan geometry was available.",
+      "license": "CDLA Permissive 2.0"
+    },
+    "google_open_buildings": {
+      "used": false,
+      "reason": "No Google Open Buildings source records occur in this pinned Overture bbox extract."
+    },
+    "esri_community_maps": {
+      "used": false,
+      "reason": "No Esri source records occur in this pinned Overture bbox extract."
+    },
+    "tum_global_building_atlas": {
+      "used": false,
+      "terms": "https://tubvsig-so2sat-vm1.srv.mwn.de/terms_of_use.html",
+      "reason": "GBA.Polygon/LoD1/Height add CC BY-NC 4.0 restrictions and EPSG:3857 handling; the selected CC BY source is more reusable and already has verified local coverage."
+    },
+    "ghsl": {
+      "used": false,
+      "reason": "Generalized settlement raster is not individual roofprint geometry."
+    },
+    "hust_official_map": {
+      "used_for_geometry": false,
+      "url": "https://iso.hust.edu.cn/Administration_Services/Campus_Facilities/Campus_Map.htm",
+      "reason": "Landmark cross-check only; no geometry was traced or redistributed from the official map image."
+    }
+  },
+  "application_policy": {
+    "existing_osm": "Retain mapped OSM geometry and all original anchors, bridge objects, projection and landmark IDs.",
+    "independent": "Add only source-identified, valid, above-ground, non-part East Asian roofprints that do not duplicate retained OSM geometry.",
+    "small_false_positives": "Reject clipped footprints below 24 square metres.",
+    "south_sports": "Omit obsolete footprint 04a98740-4783-44d0-96ae-004694078d2d at the natatorium stairs and 5e5e9c18-448f-4c71-b462-90e9c2ef1b2d at South Gate 4; compare the aerials at https://www.gooood.cn/natatorium-of-huazhong-university-of-science-by-atelier-sun.htm",
+    "housing": "Reject overlaps with OSM records excluded as civil housing; added roofprints receive no residential, teaching, dining or other functional label.",
+    "roof_separation": "Never union adjacent roofs. Only near-identical same-source duplicates are suppressed.",
+    "heights": "The East Asian source has no height attribute; existing explicit modelling estimates remain labelled as estimates."
+  },
+  "limits": [
+    "ML-derived roofprints are independent geometry evidence, not proof of a building's name or use.",
+    "Overture gives OSM conflation priority; this extract supplements missing footprints rather than replacing surveyed or community-mapped OSM outlines.",
+    "Roofprints can differ from ground-level footprints because of eaves and source imagery vintage.",
+    "Raw Overture records include both independent and inherited OSM features; only the DOI-identified records are eligible for supplementation."
+  ]
+}

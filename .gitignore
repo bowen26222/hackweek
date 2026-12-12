@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+*.sqlite
+*.sqlite-*
+*.jks
+*.keystore
+*.p12
+*.pass
+*.apk
+
+# Rebuildable models and release bundles. The public course snapshot is a model input.
+/product/*.glb
+/product/hust-east-preview.png
+/product/hust-east-source.osm.gz
+/release/*
+!/release/hust-bingyan-courses.json

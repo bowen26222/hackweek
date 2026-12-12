@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-07", "inTerm": true,
+  "events": [
+    {"id":"lab-a","kind":"course","title":"地图数据实验","start":"08:00","end":"09:35","locationRaw":"东九楼 D101","placeId":"east9","source":"fixture"},
+    {"id":"lab-b","kind":"activity","title":"实验小组碰头","start":"08:10","end":"08:25","locationRaw":"东九楼一层","placeId":"east9","source":"fixture"}
+  ]
+}

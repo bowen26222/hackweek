@@ -1,0 +1,39 @@
+{
+  "name": "life-in-hust",
+  "version": "0.1.1",
+  "private": true,
+  "scripts": {
+    "build": "uni build -p h5 && node scripts/package-web.mjs",
+    "build:release": "uni build -p release --outDir dist/build/release && node scripts/package-web.mjs --release",
+    "build:apk": "npm run build:release && node scripts/package-android.mjs",
+    "start": "node server/serve.mjs --root dist/build/h5",
+    "check": "vue-tsc --noEmit",
+    "test:agenda": "node --test \"tests/*.test.ts\" \"tests/*.test.mjs\""
+  },
+  "uni-app": {
+    "scripts": {
+      "release": {
+        "env": { "UNI_PLATFORM": "h5" },
+        "define": { "CAMPUS_RELEASE": true }
+      }
+    }
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "3.0.0-5030920261208003",
+    "@dcloudio/uni-components": "3.0.0-5030920261208003",
+    "@dcloudio/uni-h5": "3.0.0-5030920261208003",
+    "jpeg-js": "0.4.4",
+    "vue": "3.4.21",
+    "vue-i18n": "9.14.5"
+  },
+  "devDependencies": {
+    "@dcloudio/types": "3.4.31",
+    "@dcloudio/uni-cli-shared": "3.0.0-5030920261208003",
+    "@dcloudio/vite-plugin-uni": "3.0.0-5030920261208003",
+    "@types/node": "24.0.0",
+    "fflate": "0.8.2",
+    "typescript": "5.6.3",
+    "vite": "5.2.8",
+    "vue-tsc": "2.2.12"
+  }
+}

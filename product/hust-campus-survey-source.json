@@ -1,0 +1,38 @@
+{
+  "bounds_wgs84": [
+    114.3945,
+    30.5065,
+    114.432,
+    30.5305
+  ],
+  "access_date": "2026-12-12",
+  "raster_sha256": "d813c966682a636578c8372a60462c9fa5a1f45c6a4e313b7f1b30ca579d619f",
+  "terrain": {
+    "name": "Mapzen Terrain Tiles, Skadi N30E114, 1 arc-second",
+    "url": "https://s3.amazonaws.com/elevation-tiles-prod/skadi/N30/N30E114.hgt.gz",
+    "attribution": "Mapzen · global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. https://registry.opendata.aws/terrain-tiles/",
+    "license": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+    "sha256": "6771bf0c7235b55d2d25278a80022a47e8398d8c1fb0e573b273e84cda02ba81",
+    "registration": "Sample signed big-endian heights at [round((31-lat)*3600),round((lon-114)*3600)] on the Copernicus DEM grid. Relative relief; adjust bulk local height offset to GLO-30 before blending."
+  },
+  "vegetation": {
+    "scene": "S2B_50RKU_20261129_0_L2A",
+    "observation": "2026-11-29T03:09:37.177000Z",
+    "source": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_50RKU_20261129_0_L2A",
+    "attribution": "Contains modified Copernicus Sentinel data 2026. Sentinel-2 Level-2A (Earth Search / Element 84).",
+    "assets": {
+      "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/50/R/KU/2026/11/S2B_50RKU_20261129_0_L2A/B04.tif",
+      "nir": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/50/R/KU/2026/11/S2B_50RKU_20261129_0_L2A/B08.tif",
+      "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/50/R/KU/2026/11/S2B_50RKU_20261129_0_L2A/SCL.tif"
+    },
+    "cloud_cover_pct_scene": 0.018198,
+    "registration": "3 subdivisions per native DSM interval, project EPSG:4326 to EPSG:32650, bilinear at 10 m pixel centres. BOA offset already applied. NDVI=round(10000*(B08-B04)/(B08+B04)); SCL nearest at 20 m. Not a tree census."
+  },
+  "control": {
+    "name": "喻家山",
+    "url": "https://www.openstreetmap.org/node/6137806755",
+    "elevation_m": 149.5
+  },
+  "comparison": "https://map.baidu.com/search/华中科技大学",
+  "limits": "Baidu Maps used as a visual location and address cross-check, not an elevation dataset. Roof heights, roadsides and ground levels between observations are estimates."
+}

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5ee">
+  <title>Life in Hust · 活在华科大 — 主校区地图</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23285743'/%3E%3Cpath d='m4 13 12-7 12 7-12 7zM4 19l12 7 12-7' fill='none' stroke='%23fffef8' stroke-width='2'/%3E%3C/svg%3E">
+  <style>
+    :root{color-scheme:light;font:15px/1.45 system-ui,"Microsoft YaHei",sans-serif;color:#273b32;background:#f6f5ee;--ink:#273b32;--muted:#57685e;--line:#d5d8cc;--panel:#fffef8;--green:#285743}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}button,a{font:inherit}button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;min-height:42px;padding:0 14px;cursor:pointer}button:hover:enabled{border-color:#668975;background:#edf3e9}button:disabled{opacity:.5;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid #397857;outline-offset:3px}button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}button[aria-pressed=true]:hover:enabled{background:#35664f;color:white}
+    header,footer,.toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px}header{padding:18px clamp(16px,3vw,44px);border-bottom:1px solid var(--line);background:#fbfaf4}.brand{display:flex;gap:13px;align-items:center}.brand svg{color:var(--green)}h1{font-size:clamp(18px,2vw,26px);letter-spacing:.035em;line-height:1.25;margin:0}.eyebrow{font:600 10px/1.4 ui-monospace,monospace;letter-spacing:.16em;color:var(--muted);display:block;margin:4px 0 0}.edition{font-size:13px;color:var(--muted);border-left:2px solid #b17c56;padding-left:10px}
+    main{flex:1;display:flex;flex-direction:column}.stage{position:relative;flex:1;min-height:320px;background:radial-gradient(ellipse at 50% 44%,#fffef7,#f2f1e6 74%,#eaeadd);overflow:hidden}model-viewer{position:absolute;inset:0;width:100%;height:100%;touch-action:none;--progress-bar-color:#41785d;--progress-bar-height:3px}.status{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.status div{background:var(--panel);padding:14px 22px;border:1px solid var(--line);border-radius:10px;text-align:center}.status a{pointer-events:auto;color:var(--green)}[hidden]{display:none!important}
+    .toolbar{padding:12px clamp(14px,3vw,44px);border-top:1px solid var(--line);background:#fbfaf4;flex-wrap:wrap}.group{display:flex;gap:6px;align-items:center}.label{font-size:12px;font-weight:600;color:var(--muted);margin-right:4px}.zoom{font-size:22px;line-height:1;width:42px;padding:0}.reset{margin-left:4px;font-weight:600}.hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);color:var(--muted);background:#fbfaf0ed;border:1px solid #d8dbcc;border-radius:22px;padding:5px 14px;font-size:12px;pointer-events:none;white-space:nowrap}.touch-hint{display:none}footer{padding:8px clamp(16px,3vw,44px);border-top:1px solid var(--line);font-size:11px;color:var(--muted);background:#f6f5ee}footer a{color:inherit;text-underline-offset:2px}
+    @media(pointer:coarse){.mouse-hint{display:none}.touch-hint{display:inline}}@media(max-width:650px){header{padding:12px 14px}.brand{gap:9px}.brand svg{width:31px}.edition{display:none}.toolbar{gap:8px;padding:8px 12px}.group{gap:4px}.label{display:none}button{min-height:40px;padding:0 10px;font-size:13px}.zoom{width:37px}.reset{margin-left:0}footer{padding:6px 12px;gap:6px;flex-wrap:wrap}.hint{bottom:6px}}@media(max-width:425px){.toolbar{justify-content:center}.group{flex:0 0 auto}.stage{min-height:270px}.hint{font-size:11px}}
+    .group{flex-wrap:wrap;max-width:100%}.group select{max-width:132px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--green);font:inherit;padding:0 8px;cursor:pointer}
+    .full-client{font-size:13px;color:var(--green);white-space:nowrap}
+  </style>
+</head>
+<body>
+  <header><div class="brand"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m3 16 17-10 17 10-17 10zM3 22l17 10 17-10M3 28l17 10 17-10"/><path d="m13 16 7-4 7 4-7 4z"/></svg><div><h1>Life in Hust</h1><span class="eyebrow">活在华科大 · 主校区地图</span></div></div><span class="edition">东西区地形模型</span></header>
+  <main>
+    <section class="stage" aria-label="校园三维模型">
+      <model-viewer id="campus" alt="华中科技大学东西区三维地形模型，可旋转、缩放和点击建筑查阅信息" camera-controls disable-tap touch-action="none" zoom-sensitivity="0.45" interaction-prompt="none" loading="eager" camera-orbit="18deg 48deg 103%" camera-target="auto auto auto" field-of-view="32deg" min-field-of-view="32deg" max-field-of-view="32deg" min-camera-orbit="auto 3deg 48m" max-camera-orbit="auto 85deg 16000m" environment-image="./campus-daylight.hdr" tone-mapping="neutral" exposure="1" shadow-intensity="0.42" shadow-softness="0.65"></model-viewer>
+      <div id="status" class="status" role="status"><div><span id="message">正在加载三维校园…</span><a id="fallback" href="./hust-campus-preview.png" hidden>查看静态鸟瞰图</a></div></div>
+      <div class="hint"><span class="mouse-hint">拖动旋转 · 滚轮缩放 · 右键拖动平移</span><span class="touch-hint">单指旋转 · 双指缩放或平移</span></div>
+    </section>
+    <nav class="toolbar" aria-label="模型视角控制">
+      <div class="group"><select class="landmark-views" aria-label="地标近景" disabled><option value="" disabled selected>地标近景</option></select>
+        <a class="full-client" href="http://127.0.0.1:8766/" hidden>校园留言、行程、食堂与定位 →</a>
+      </div>
+      <div class="group" aria-label="地标定位"><span class="label">定位地标</span><button type="button" data-place="west12" aria-pressed="false" disabled>西十二楼</button><button type="button" data-place="lakebridge" aria-pressed="false" disabled>看桥</button><button type="button" data-place="east9" aria-pressed="false" disabled>东九楼</button><button type="button" data-place="canteen" aria-pressed="false" disabled>韵苑食堂</button><button type="button" data-place="track" aria-pressed="false" disabled>东操场</button></div>
+      <div class="group"><button class="zoom" type="button" id="out" aria-label="缩小" title="缩小" disabled>−</button><button class="zoom" type="button" id="in" aria-label="放大" title="放大" disabled>＋</button><button class="reset" type="button" id="home" disabled>全景复位</button></div>
+    </nav>
+  </main>
+  <footer><span>楼高及桥梁细部含估算。<a href="./hust-campus-dem-source.json">Copernicus GLO-30</a> · <a href="./hust-campus-survey-source.json">Sentinel-2 / Mapzen / USGS</a> · <a href="./hust-campus-building-geometry-source.json">Overture · East Asian Buildings</a>。</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a></footer>
+  <script type="module">
+    import { mountInspector } from './atlas-inspector.js?v=district';
+    const viewer = document.querySelector('#campus');
+    const controls = [...document.querySelectorAll('.toolbar button')];
+    const places = [...document.querySelectorAll('[data-place]')];
+    const homeOrbit = viewer.getAttribute('camera-orbit'), homeTarget = viewer.getAttribute('camera-target');
+    const tour = document.querySelector('.landmark-views');
+    if (['127.0.0.1', 'localhost'].includes(location.hostname) && ['8765', '8772'].includes(location.port))
+      document.querySelector('.full-client').hidden = false;
+    let views;
+    function selectPlace(key) { for (const b of places) b.setAttribute('aria-pressed', String(b.dataset.place === key)); }
+    function failed() {
+      controls.forEach(b => b.disabled = true);
+      tour.disabled = true;
+      document.querySelector('#status').hidden = false;
+      document.querySelector('#message').textContent = '无法加载三维场景。';
+      document.querySelector('#fallback').hidden = false;
+    }
+    viewer.addEventListener('error', failed);
+    viewer.addEventListener('load', () => {
+      const gltf = viewer.originalGltfJson;
+      views = gltf.scenes[gltf.scene].extras.landmarks;
+      const tours = gltf.scenes[gltf.scene].extras.atlasTours;
+      for (const [id, view] of Object.entries(tours)) tour.add(new Option(view.label, id));
+      tour.disabled = false;
+      tour.onchange = () => {
+        const view = tours[tour.value];
+        requestedRadius = undefined;
+        viewer.cameraTarget = view.center.map(x => `${x}m`).join(' ');
+        viewer.cameraOrbit = view.orbit;
+        selectPlace(null);
+        tour.value = '';
+      };
+      document.querySelector('#status').hidden = true;
+      controls.forEach(b => b.disabled = false);
+    });
+    let requestedRadius;
+    mountInspector(viewer, f => {
+      requestedRadius = f.focusDistance;
+      viewer.cameraTarget = f.center.map(n => `${n}m`).join(' ');
+      viewer.cameraOrbit = `${f.viewYaw ?? 25}deg ${f.category === 'gate' ? 74 : 48}deg ${requestedRadius}m`;
+      selectPlace(null);
+    });
+    viewer.addEventListener('camera-change', e => {
+      if (e.detail.source === 'user-interaction') requestedRadius = undefined;
+    });
+    for (const b of places) b.addEventListener('click', () => {
+      const {center, focusDistance} = views[b.dataset.place];
+      requestedRadius = focusDistance;
+      viewer.cameraTarget = center.map(x => `${x}m`).join(' ');
+      viewer.cameraOrbit = `${b.dataset.place === 'lakebridge' ? '148deg 72deg' : '38deg 50deg'} ${focusDistance}m`;
+      selectPlace(b.dataset.place);
+    });
+    function scaleDistance(factor) {
+      const {theta, phi, radius} = viewer.getCameraOrbit();
+      requestedRadius = Math.max(48, Math.min(16000, (requestedRadius ?? radius) * factor));
+      viewer.cameraOrbit = `${theta}rad ${phi}rad ${requestedRadius}m`;
+    }
+    document.querySelector('#in').onclick = () => scaleDistance(0.75);
+    document.querySelector('#out').onclick = () => scaleDistance(1 / 0.75);
+    document.querySelector('#home').onclick = () => {
+      requestedRadius = undefined;
+      viewer.cameraTarget = homeTarget; viewer.cameraOrbit = homeOrbit; viewer.fieldOfView = '32deg'; selectPlace(null);
+    };
+    try { await import('./vendor/model-viewer.min.js'); viewer.src = './hust-campus.glb?v=district'; } catch { failed(); }
+  </script>
+</body>
+</html>

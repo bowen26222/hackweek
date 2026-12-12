@@ -1,0 +1,308 @@
+{
+  "date": "2026-12-11",
+  "accounts": [
+    {
+      "id": "student-a",
+      "nickname": "林同学",
+      "scenarios": [
+        {
+          "id": "daily",
+          "label": "完整的一天",
+          "hint": "08:00 高等数学 · 下午自习 · 晚间夜跑",
+          "initialTime": "07:40",
+          "days": [
+            {
+              "date": "2026-12-11",
+              "inTerm": true,
+              "events": [
+                {
+                  "id": "a-daily-math",
+                  "kind": "course",
+                  "title": "高等数学",
+                  "start": "08:00",
+                  "end": "09:35",
+                  "locationRaw": "东九楼 D101",
+                  "source": "fixture"
+                },
+                {
+                  "id": "a-daily-study",
+                  "kind": "activity",
+                  "title": "自习",
+                  "start": "14:00",
+                  "end": "16:00",
+                  "locationRaw": "东九教学楼 D205",
+                  "source": "fixture"
+                },
+                {
+                  "id": "a-daily-run",
+                  "kind": "activity",
+                  "title": "夜跑",
+                  "start": "18:30",
+                  "end": "19:30",
+                  "locationRaw": "东操场",
+                  "source": "fixture"
+                }
+              ]
+            },
+            {
+              "date": "2026-12-12",
+              "inTerm": true,
+              "events": [
+                {
+                  "id": "a-next-physics",
+                  "kind": "course",
+                  "title": "大学物理",
+                  "start": "09:00",
+                  "end": "10:30",
+                  "locationRaw": "东九楼 D202",
+                  "source": "fixture"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "courts",
+          "label": "体育场地",
+          "hint": "14:00 网球 三 · 韵苑网球场",
+          "initialTime": "10:00",
+          "days": [
+            {
+              "date": "2026-12-11", "inTerm": true,
+              "events": [
+                {"id":"a-tennis","kind":"course","title":"网球 三","start":"14:00","end":"15:35","locationRaw":"韵苑网球场","source":"fixture"}
+              ]
+            },
+            {
+              "date": "2026-12-12", "inTerm": true,
+              "events": [
+                {"id":"a-basketball","kind":"course","title":"篮球 一","start":"08:00","end":"09:35","locationRaw":"中操场篮球场","source":"fixture"},
+                {"id":"a-tennis-west","kind":"course","title":"网球 一","start":"14:00","end":"15:35","locationRaw":"西网球场","source":"fixture"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "electives",
+          "label": "选修与实验",
+          "hint": "专选、物理实验、劳动、体育和公选课",
+          "initialTime": "09:45",
+          "days": [
+            {
+              "date": "2026-12-11",
+              "inTerm": true,
+              "events": [
+                {"id":"a-elective-me","kind":"course","title":"卫星通信系统（专选）","start":"08:00","end":"09:35","locationRaw":"东九楼 A502","source":"fixture"},
+                {"id":"a-elective-phy","kind":"course","title":"大学物理实验 · 分光计","start":"10:00","end":"11:35","locationRaw":"科技楼 N203","source":"fixture"},
+                {"id":"a-elective-le","kind":"course","title":"劳动课 · 3D打印创意制作","start":"14:00","end":"15:35","locationRaw":"工程实践创新中心","source":"fixture"},
+                {"id":"a-elective-re","kind":"course","title":"体育课 · 健康体适能","start":"16:00","end":"17:35","locationRaw":"中心操场","source":"fixture"},
+                {"id":"a-elective-pe","kind":"course","title":"创新管理（公选课）","start":"19:00","end":"20:35","locationRaw":"西十二楼 N109","source":"fixture"}
+              ]
+            },
+            {"date":"2026-12-12","inTerm":true,"events":[]}
+          ]
+        },
+        {
+          "id": "overlap",
+          "label": "重叠与冲突",
+          "hint": "09:00 · 东九楼、东操场和韵苑食堂",
+          "initialTime": "09:00",
+          "days": [
+            {
+              "date": "2026-12-11",
+              "inTerm": true,
+              "events": [
+                {
+                  "id": "a-overlap-math",
+                  "kind": "course",
+                  "title": "线性代数",
+                  "start": "08:30",
+                  "end": "09:30",
+                  "locationRaw": "东九楼 D201",
+                  "source": "fixture"
+                },
+                {
+                  "id": "a-overlap-physics",
+                  "kind": "course",
+                  "title": "大学物理",
+                  "start": "09:15",
+                  "end": "10:00",
+                  "locationRaw": "东九楼 D202",
+                  "source": "fixture"
+                },
+                {
+                  "id": "a-overlap-run",
+                  "kind": "activity",
+                  "title": "晨跑打卡",
+                  "start": "08:30",
+                  "end": "09:30",
+                  "locationRaw": "东操场",
+                  "source": "fixture"
+                },
+                {
+                  "id": "a-overlap-club-prep",
+                  "kind": "activity",
+                  "title": "社团招新筹备",
+                  "start": "09:15",
+                  "end": "09:45",
+                  "locationRaw": "韵苑食堂",
+                  "source": "fixture"
+                }
+              ]
+            },
+            {
+              "date": "2026-12-12",
+              "inTerm": true,
+              "events": [
+                {
+                  "id": "a-overlap-next",
+                  "kind": "activity",
+                  "title": "项目讨论",
+                  "start": "10:00",
+                  "end": "11:00",
+                  "locationRaw": "东九楼 D301",
+                  "source": "fixture"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unmapped",
+          "label": "未知与范围外地点",
+          "hint": "教室待定 · 同济校区",
+          "initialTime": "07:50",
+          "days": [
+            {
+              "date": "2026-12-11",
+              "inTerm": true,
+              "events": [
+                {
+                  "id": "a-unmapped-unknown",
+                  "kind": "course",
+                  "title": "专业导论",
+                  "start": "08:00",
+                  "end": "09:35",
+                  "locationRaw": "待定教室",
+                  "source": "fixture"
+                },
+                {
+                  "id": "a-unmapped-outside",
+                  "kind": "course",
+                  "title": "公共选修课",
+                  "start": "08:00",
+                  "end": "09:35",
+                  "locationRaw": "同济校区教学楼 101",
+                  "source": "fixture"
+                }
+              ]
+            },
+            {
+              "date": "2026-12-12",
+              "inTerm": true,
+              "events": [
+                {
+                  "id": "a-unmapped-next",
+                  "kind": "activity",
+                  "title": "线上分享会",
+                  "start": "19:00",
+                  "end": "20:00",
+                  "locationRaw": "线上",
+                  "source": "fixture"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "in-term-empty",
+          "label": "学期内空日程",
+          "hint": "学期内 · 当天无课",
+          "initialTime": "12:00",
+          "days": [
+            {
+              "date": "2026-12-11",
+              "inTerm": true,
+              "events": []
+            }
+          ]
+        },
+        {
+          "id": "no-term",
+          "label": "学期未覆盖",
+          "hint": "当前日期不在已同步学期内",
+          "initialTime": "12:00",
+          "days": [
+            {
+              "date": "2026-12-11",
+              "inTerm": false,
+              "events": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "student-b",
+      "nickname": "周同学",
+      "scenarios": [
+        {
+          "id": "second-daily",
+          "label": "另一位学生的日程",
+          "hint": "大学物理 · 西十二楼",
+          "initialTime": "09:45",
+          "days": [
+            {
+              "date": "2026-12-11",
+              "inTerm": true,
+              "events": [
+                {
+                  "id": "b-daily-english",
+                  "kind": "course",
+                  "title": "英语听说",
+                  "start": "08:00",
+                  "end": "09:35",
+                  "locationRaw": "东九楼 D104",
+                  "source": "fixture"
+                },
+                {
+                  "id": "b-daily-physics",
+                  "kind": "course",
+                  "title": "大学物理",
+                  "start": "10:00",
+                  "end": "11:35",
+                  "locationRaw": "西十二楼 N101",
+                  "source": "fixture"
+                },
+                {
+                  "id": "b-daily-club",
+                  "kind": "activity",
+                  "title": "社团训练",
+                  "start": "19:00",
+                  "end": "20:30",
+                  "locationRaw": "东区操场",
+                  "source": "fixture"
+                }
+              ]
+            },
+            {
+              "date": "2026-12-12",
+              "inTerm": true,
+              "events": [
+                {
+                  "id": "b-next-reading",
+                  "kind": "activity",
+                  "title": "读书讨论",
+                  "start": "08:30",
+                  "end": "10:00",
+                  "locationRaw": "东九楼 D105",
+                  "source": "fixture"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

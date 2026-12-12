@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="136" viewBox="0 0 320 136" fill="none">
+  <defs><clipPath id="globe"><circle cx="212" cy="70" r="56"/></clipPath><pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><path fill="#95c9ff" d="M0 0h1v1H0z"/></pattern></defs>
+  <path fill="url(#dots)" opacity=".3" d="M0 0h320v136H0z"/>
+  <g stroke="#8ac9ff" stroke-width="1" opacity=".84" transform="rotate(-18 212 70)"><circle cx="212" cy="70" r="56"/><g clip-path="url(#globe)"><ellipse cx="212" cy="70" rx="37" ry="56"/><ellipse cx="212" cy="70" rx="15" ry="56"/><path d="M156 70h112m-106-24q50 12 100 0m-100 48q50-12 100 0m-86-64q36 12 72 0m-72 80q36-12 72 0"/></g></g>
+  <g transform="rotate(-20 212 70)"><ellipse cx="212" cy="70" rx="99" ry="17" stroke="#b5dcff" stroke-width="2"/><path d="M116 66c6-7 30-11 47-12M269 84c17-1 30-4 38-8" stroke="#c6ff67" stroke-width="3"/></g>
+  <g fill="#d5f4ff"><path d="M112 27h2v4h4v2h-4v4h-2v-4h-4v-2h4zm174 79h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/><path d="M140 95h3v3h-3zm147-71h3v3h-3z"/></g>
+</svg>

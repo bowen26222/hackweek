@@ -1,0 +1,42 @@
+{
+  "sources": {
+    "art": ["艺术学院 · 校级素质教育通识选修课程简介", "https://art.hust.edu.cn/hzdmy/ggmykc/ggxxk1.htm"]
+  },
+  "offerings": [
+    {"type":"pe","title":"西方音乐史","source":"art","term":null,"location":""},
+    {"type":"pe","title":"音乐的故事——西方音乐","source":"art","term":null,"location":""},
+    {"type":"pe","title":"中国音乐史","source":"art","term":null,"location":""},
+    {"type":"pe","title":"欧洲音乐剧发展","source":"art","term":null,"location":""},
+    {"type":"pe","title":"西方古典音乐欣赏","source":"art","term":null,"location":""},
+    {"type":"pe","title":"节奏世界","source":"art","term":null,"location":""},
+    {"type":"pe","title":"声乐与歌剧欣赏","source":"art","term":null,"location":""},
+    {"type":"pe","title":"声乐与音乐欣赏","source":"art","term":null,"location":""},
+    {"type":"pe","title":"民族民间舞与民族舞蹈文化","source":"art","term":null,"location":""},
+    {"type":"pe","title":"舞蹈艺术概论与赏析","source":"art","term":null,"location":""},
+    {"type":"pe","title":"钢琴作品与弹奏技法","source":"art","term":null,"location":""},
+    {"type":"pe","title":"芭蕾艺术史略与芭蕾艺术欣赏","source":"art","term":null,"location":""},
+    {"type":"pe","title":"现代芭蕾与现代舞艺术赏析","source":"art","term":null,"location":""},
+    {"type":"pe","title":"中外交响乐名曲赏析","source":"art","term":null,"location":""},
+    {"type":"pe","title":"外国音乐欣赏","source":"art","term":null,"location":""},
+    {"type":"pe","title":"音乐剧艺术赏析","source":"art","term":null,"location":""},
+    {"type":"pe","title":"电影音乐欣赏","source":"art","term":null,"location":""},
+    {"type":"pe","title":"西洋歌剧名作欣赏","source":"art","term":null,"location":""},
+    {"type":"pe","title":"西方芭蕾名剧艺术赏析","source":"art","term":null,"location":""},
+    {"type":"pe","title":"色彩心理学与化妆服饰修养","source":"art","term":null,"location":""},
+    {"type":"pe","title":"声乐与大学生素质教育","source":"art","term":null,"location":""},
+    {"type":"pe","title":"西欧音乐文化解读","source":"art","term":null,"location":""},
+    {"type":"pe","title":"俄罗斯音乐文化解读","source":"art","term":null,"location":""},
+    {"type":"pe","title":"音乐与智力","source":"art","term":null,"location":""},
+    {"type":"pe","title":"钢琴即兴伴奏","source":"art","term":null,"location":""},
+    {"type":"pe","title":"钢琴初级班","source":"art","term":null,"location":""},
+    {"type":"pe","title":"钢琴提高班","source":"art","term":null,"location":""},
+    {"type":"pe","title":"大学音乐——读谱","source":"art","term":null,"location":""},
+    {"type":"pe","title":"听音乐学曲式","source":"art","term":null,"location":""},
+    {"type":"pe","title":"合唱基础知识与训练","source":"art","term":null,"location":""},
+    {"type":"pe","title":"声乐初级班","source":"art","term":null,"location":""},
+    {"type":"pe","title":"声乐提高班","source":"art","term":null,"location":""},
+    {"type":"pe","title":"越剧学唱","source":"art","term":null,"location":""},
+    {"type":"pe","title":"中国地方戏曲演唱","source":"art","term":null,"location":""},
+    {"type":"pe","title":"戏曲表演与身段训练","source":"art","term":null,"location":""}
+  ]
+}

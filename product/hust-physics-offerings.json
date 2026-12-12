@@ -1,0 +1,532 @@
+{
+  "sources": {
+    "physUniversity": [
+      "物理实验教学中心 · 大学物理实验课程设置",
+      "https://physlab.hust.edu.cn/kcsz/dxwlsy.htm"
+    ],
+    "physUniSpectrometer": [
+      "大学物理实验 · 分光计",
+      "https://physlab.hust.edu.cn/info/1022/1228.htm"
+    ],
+    "physUniPolarization": [
+      "大学物理实验 · 偏振光",
+      "https://physlab.hust.edu.cn/info/1022/1233.htm"
+    ],
+    "physUniOilDrop": [
+      "大学物理实验 · 密立根油滴",
+      "https://physlab.hust.edu.cn/info/1022/1230.htm"
+    ],
+    "physUniSurfaceTension": [
+      "大学物理实验 · 液体表面张力",
+      "https://physlab.hust.edu.cn/info/1022/1234.htm"
+    ],
+    "physUniTuningFork": [
+      "大学物理实验 · 音叉共振",
+      "https://physlab.hust.edu.cn/info/1022/1232.htm"
+    ],
+    "physUniConductivity": [
+      "大学物理实验 · 导热系数",
+      "https://physlab.hust.edu.cn/info/1022/1307.htm"
+    ],
+    "physUniVoltAmpere": [
+      "大学物理实验 · 伏安特性",
+      "https://physlab.hust.edu.cn/info/1022/1311.htm"
+    ],
+    "physUniOscilloscope": [
+      "大学物理实验 · 示波器",
+      "https://physlab.hust.edu.cn/info/1022/1308.htm"
+    ],
+    "physUniTransient": [
+      "大学物理实验 · 电路的暂态过程",
+      "https://physlab.hust.edu.cn/info/1022/1309.htm"
+    ],
+    "physUniSoundSpeed": [
+      "大学物理实验 · 声速测量",
+      "https://physlab.hust.edu.cn/info/1022/1306.htm"
+    ],
+    "physBase": [
+      "物理实验教学中心 · 基础物理实验简介",
+      "https://physlab.hust.edu.cn/info/1023/1287.htm"
+    ],
+    "physComprehensive": [
+      "物理实验教学中心 · 综合物理实验简介",
+      "https://physlab.hust.edu.cn/info/1024/1290.htm"
+    ],
+    "physModern": [
+      "物理实验教学中心 · 近代物理实验简介",
+      "https://physlab.hust.edu.cn/info/1025/1289.htm"
+    ],
+    "physInnovationOverview": [
+      "物理实验教学中心 · 创新物理实验简介",
+      "https://physlab.hust.edu.cn/info/1026/1291.htm"
+    ],
+    "physInnovation1": [
+      "物理实验教学中心 · 创新物理实验课程设置（一）",
+      "https://physlab.hust.edu.cn/kcsz/cxwlsy.htm"
+    ],
+    "physInnovation2": [
+      "物理实验教学中心 · 创新物理实验课程设置（二）",
+      "https://physlab.hust.edu.cn/kcsz/cxwlsy/1.htm"
+    ]
+  },
+  "offerings": [
+    {
+      "type": "phy",
+      "title": "大学物理实验",
+      "source": "physUniversity",
+      "term": null,
+      "location": ""
+    },
+    {
+      "type": "phy",
+      "title": "大学物理实验 · 分光计",
+      "source": "physUniSpectrometer",
+      "term": null,
+      "location": "科技楼N203",
+      "featureId": "way/98868572",
+      "room": "N203"
+    },
+    {
+      "type": "phy",
+      "title": "大学物理实验 · 偏振光",
+      "source": "physUniPolarization",
+      "term": null,
+      "location": "科技楼N204/206",
+      "featureId": "way/98868572",
+      "room": "N204/206"
+    },
+    {
+      "type": "phy",
+      "title": "大学物理实验 · 密立根油滴",
+      "source": "physUniOilDrop",
+      "term": null,
+      "location": "科技楼N205/207",
+      "featureId": "way/98868572",
+      "room": "N205/207"
+    },
+    {
+      "type": "phy",
+      "title": "大学物理实验 · 液体表面张力",
+      "source": "physUniSurfaceTension",
+      "term": null,
+      "location": "科技楼N220/222",
+      "featureId": "way/98868572",
+      "room": "N220/222"
+    },
+    {
+      "type": "phy",
+      "title": "大学物理实验 · 音叉共振",
+      "source": "physUniTuningFork",
+      "term": null,
+      "location": "科技楼N302/304",
+      "featureId": "way/98868572",
+      "room": "N302/304"
+    },
+    {
+      "type": "phy",
+      "title": "大学物理实验 · 导热系数",
+      "source": "physUniConductivity",
+      "term": null,
+      "location": "科技楼N305/307",
+      "featureId": "way/98868572",
+      "room": "N305/307"
+    },
+    {
+      "type": "phy",
+      "title": "大学物理实验 · 伏安特性",
+      "source": "physUniVoltAmpere",
+      "term": null,
+      "location": "科技楼N306/308",
+      "featureId": "way/98868572",
+      "room": "N306/308"
+    },
+    {
+      "type": "phy",
+      "title": "大学物理实验 · 示波器",
+      "source": "physUniOscilloscope",
+      "term": null,
+      "location": "科技楼N310/312",
+      "featureId": "way/98868572",
+      "room": "N310/312"
+    },
+    {
+      "type": "phy",
+      "title": "大学物理实验 · 电路的暂态过程",
+      "source": "physUniTransient",
+      "term": null,
+      "location": "科技楼N310/312",
+      "featureId": "way/98868572",
+      "room": "N310/312"
+    },
+    {
+      "type": "phy",
+      "title": "大学物理实验 · 声速测量",
+      "source": "physUniSoundSpeed",
+      "term": null,
+      "location": "科技楼N305/307",
+      "featureId": "way/98868572",
+      "room": "N305/307"
+    },
+    {
+      "type": "phy",
+      "title": "基础物理实验",
+      "source": "physBase",
+      "term": null,
+      "location": "精密重力测量（一期）N320-N323",
+      "featureId": "way/1015415257"
+    },
+    {
+      "type": "phy",
+      "title": "基础物理实验 · 基本物理量测量与误差分析",
+      "source": "physBase",
+      "term": null,
+      "location": "精密重力测量（一期）N320-N323",
+      "featureId": "way/1015415257"
+    },
+    {
+      "type": "phy",
+      "title": "基础物理实验 · 温度测量及热传导",
+      "source": "physBase",
+      "term": null,
+      "location": "精密重力测量（一期）N320-N323",
+      "featureId": "way/1015415257"
+    },
+    {
+      "type": "phy",
+      "title": "基础物理实验 · 示波器的使用",
+      "source": "physBase",
+      "term": null,
+      "location": "精密重力测量（一期）N320-N323",
+      "featureId": "way/1015415257"
+    },
+    {
+      "type": "phy",
+      "title": "基础物理实验 · 霍尔效应与应用设计",
+      "source": "physBase",
+      "term": null,
+      "location": "精密重力测量（一期）N320-N323",
+      "featureId": "way/1015415257"
+    },
+    {
+      "type": "phy",
+      "title": "基础物理实验 · 偏振光实验",
+      "source": "physBase",
+      "term": null,
+      "location": "精密重力测量（一期）N320-N323",
+      "featureId": "way/1015415257"
+    },
+    {
+      "type": "phy",
+      "title": "基础物理实验 · 迈克尔逊和法布里-珀罗干涉仪",
+      "source": "physBase",
+      "term": null,
+      "location": "精密重力测量（一期）N320-N323",
+      "featureId": "way/1015415257"
+    },
+    {
+      "type": "phy",
+      "title": "基础物理实验 · 振动力学综合实验",
+      "source": "physBase",
+      "term": null,
+      "location": "精密重力测量（一期）N320-N323",
+      "featureId": "way/1015415257"
+    },
+    {
+      "type": "phy",
+      "title": "基础物理实验 · RLC电路和滤波器",
+      "source": "physBase",
+      "term": null,
+      "location": "精密重力测量（一期）N320-N323",
+      "featureId": "way/1015415257"
+    },
+    {
+      "type": "phy",
+      "title": "基础物理实验 · 综合光学实验",
+      "source": "physBase",
+      "term": null,
+      "location": "精密重力测量（一期）N320-N323",
+      "featureId": "way/1015415257"
+    },
+    {
+      "type": "phy",
+      "title": "基础物理实验 · 直流和交流电桥的原理和应用",
+      "source": "physBase",
+      "term": null,
+      "location": "精密重力测量（一期）N320-N323",
+      "featureId": "way/1015415257"
+    },
+    {
+      "type": "phy",
+      "title": "综合物理实验",
+      "source": "physComprehensive",
+      "term": null,
+      "location": "科技楼北楼303、313和315",
+      "featureId": "way/98868572"
+    },
+    {
+      "type": "phy",
+      "title": "综合物理实验 · LabVIEW使用基础",
+      "source": "physComprehensive",
+      "term": null,
+      "location": "科技楼北楼303、313和315",
+      "featureId": "way/98868572"
+    },
+    {
+      "type": "phy",
+      "title": "综合物理实验 · 数字全息及实时光学再现",
+      "source": "physComprehensive",
+      "term": null,
+      "location": "科技楼北楼303、313和315",
+      "featureId": "way/98868572"
+    },
+    {
+      "type": "phy",
+      "title": "综合物理实验 · 电磁感应与磁悬浮",
+      "source": "physComprehensive",
+      "term": null,
+      "location": "科技楼北楼303、313和315",
+      "featureId": "way/98868572"
+    },
+    {
+      "type": "phy",
+      "title": "综合物理实验 · 分光计的调整与使用",
+      "source": "physComprehensive",
+      "term": null,
+      "location": "科技楼北楼303、313和315",
+      "featureId": "way/98868572"
+    },
+    {
+      "type": "phy",
+      "title": "综合物理实验 · 光电传感器综合实验",
+      "source": "physComprehensive",
+      "term": null,
+      "location": "科技楼北楼303、313和315",
+      "featureId": "way/98868572"
+    },
+    {
+      "type": "phy",
+      "title": "综合物理实验 · 综合光学实验",
+      "source": "physComprehensive",
+      "term": null,
+      "location": "科技楼北楼303、313和315",
+      "featureId": "way/98868572"
+    },
+    {
+      "type": "phy",
+      "title": "近代物理实验",
+      "source": "physModern",
+      "term": null,
+      "location": "科技楼东300",
+      "featureId": "way/98868572",
+      "room": "东300"
+    },
+    {
+      "type": "phy",
+      "title": "近代物理实验 · 电路综合实验",
+      "source": "physModern",
+      "term": null,
+      "location": "科技楼东300",
+      "featureId": "way/98868572",
+      "room": "东300"
+    },
+    {
+      "type": "phy",
+      "title": "近代物理实验 · 双频外差激光干涉仪",
+      "source": "physModern",
+      "term": null,
+      "location": "科技楼东300",
+      "featureId": "way/98868572",
+      "room": "东300"
+    },
+    {
+      "type": "phy",
+      "title": "近代物理实验 · 晶体的电光调制",
+      "source": "physModern",
+      "term": null,
+      "location": "科技楼东300",
+      "featureId": "way/98868572",
+      "room": "东300"
+    },
+    {
+      "type": "phy",
+      "title": "近代物理实验 · 微波波导与电子自旋共振",
+      "source": "physModern",
+      "term": null,
+      "location": "科技楼东300",
+      "featureId": "way/98868572",
+      "room": "东300"
+    },
+    {
+      "type": "phy",
+      "title": "近代物理实验 · 塞曼效应与法拉第效应",
+      "source": "physModern",
+      "term": null,
+      "location": "科技楼东300",
+      "featureId": "way/98868572",
+      "room": "东300"
+    },
+    {
+      "type": "phy",
+      "title": "近代物理实验 · 光泵磁共振",
+      "source": "physModern",
+      "term": null,
+      "location": "科技楼东300",
+      "featureId": "way/98868572",
+      "room": "东300"
+    },
+    {
+      "type": "phy",
+      "title": "近代物理实验 · 真空镀膜及材料特性表征",
+      "source": "physModern",
+      "term": null,
+      "location": "科技楼东300",
+      "featureId": "way/98868572",
+      "room": "东300"
+    },
+    {
+      "type": "phy",
+      "title": "近代物理实验 · 微弱信号检测与分析",
+      "source": "physModern",
+      "term": null,
+      "location": "科技楼东300",
+      "featureId": "way/98868572",
+      "room": "东300"
+    },
+    {
+      "type": "phy",
+      "title": "近代物理实验 · 气体激光实验",
+      "source": "physModern",
+      "term": null,
+      "location": "科技楼东300",
+      "featureId": "way/98868572",
+      "room": "东300"
+    },
+    {
+      "type": "phy",
+      "title": "近代物理实验 · 固体激光实验",
+      "source": "physModern",
+      "term": null,
+      "location": "科技楼东300",
+      "featureId": "way/98868572",
+      "room": "东300"
+    },
+    {
+      "type": "phy",
+      "title": "近代物理实验 · 弗兰克-赫兹实验",
+      "source": "physModern",
+      "term": null,
+      "location": "科技楼东300",
+      "featureId": "way/98868572",
+      "room": "东300"
+    },
+    {
+      "type": "phy",
+      "title": "近代物理实验 · 表面等离子激元共振法测液体折射率实验",
+      "source": "physModern",
+      "term": null,
+      "location": "科技楼东300",
+      "featureId": "way/98868572",
+      "room": "东300"
+    },
+    {
+      "type": "phy",
+      "title": "近代物理实验 · 新型可重构核与粒子物理实验",
+      "source": "physModern",
+      "term": null,
+      "location": "科技楼东300",
+      "featureId": "way/98868572",
+      "room": "东300"
+    },
+    {
+      "type": "phy",
+      "title": "创新物理实验",
+      "source": "physInnovationOverview",
+      "term": null,
+      "location": ""
+    },
+    {
+      "type": "phy",
+      "title": "创新物理实验 · 量子纠缠与量子测量",
+      "source": "physInnovation1",
+      "term": null,
+      "location": ""
+    },
+    {
+      "type": "phy",
+      "title": "创新物理实验 · 测G实验",
+      "source": "physInnovation1",
+      "term": null,
+      "location": ""
+    },
+    {
+      "type": "phy",
+      "title": "创新物理实验 · 加速度传感器的实现与检测",
+      "source": "physInnovation1",
+      "term": null,
+      "location": ""
+    },
+    {
+      "type": "phy",
+      "title": "创新物理实验 · 基本天体物理量测量",
+      "source": "physInnovation1",
+      "term": null,
+      "location": ""
+    },
+    {
+      "type": "phy",
+      "title": "创新物理实验 · 振动与隔振",
+      "source": "physInnovation1",
+      "term": null,
+      "location": ""
+    },
+    {
+      "type": "phy",
+      "title": "创新物理实验 · 功能材料阻抗测量",
+      "source": "physInnovation1",
+      "term": null,
+      "location": ""
+    },
+    {
+      "type": "phy",
+      "title": "创新物理实验 · 半导体激光器稳频",
+      "source": "physInnovation1",
+      "term": null,
+      "location": ""
+    },
+    {
+      "type": "phy",
+      "title": "创新物理实验 · 法布里-珀罗腔进行光谱分析和锁定实验",
+      "source": "physInnovation1",
+      "term": null,
+      "location": ""
+    },
+    {
+      "type": "phy",
+      "title": "创新物理实验 · 基于光子规范势的频率离散衍射调控",
+      "source": "physInnovation1",
+      "term": null,
+      "location": ""
+    },
+    {
+      "type": "phy",
+      "title": "创新物理实验 · 氧化物的缺陷与相变",
+      "source": "physInnovation2",
+      "term": null,
+      "location": ""
+    },
+    {
+      "type": "phy",
+      "title": "创新物理实验 · 单量子点制备和显微观测",
+      "source": "physInnovation2",
+      "term": null,
+      "location": ""
+    },
+    {
+      "type": "phy",
+      "title": "创新物理实验 · 微小差分电容传感检测",
+      "source": "physInnovation2",
+      "term": null,
+      "location": ""
+    }
+  ]
+}

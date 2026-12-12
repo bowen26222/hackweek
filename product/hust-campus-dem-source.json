@@ -1,0 +1,34 @@
+{
+  "dataset": "Copernicus DEM GLO-30 Public",
+  "elevation_type": "DSM (surface includes buildings, infrastructure and vegetation; edited water)",
+  "tile": "Copernicus_DSM_COG_10_N30_00_E114_00_DEM",
+  "tile_source": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N30_00_E114_00_DEM/Copernicus_DSM_COG_10_N30_00_E114_00_DEM.tif",
+  "source_sha256": "7be7b919235acdbac6118bcea3706a33c176aff36992ae35fe5fb662384e25f8",
+  "horizontal_crs": "WGS84 (EPSG:4326)",
+  "vertical_datum": "EGM2008 (EPSG:3855)",
+  "vertical_unit": "metre",
+  "base_elevation_m_egm2008": 18.5,
+  "model_height_definition": "source elevation - base_elevation_m_egm2008; subsequent water flattening is recorded by Terrain.apply",
+  "nominal_grid_spacing": "1 arc-second (about 30 m; angular grid, not a projected 30 m raster)",
+  "source_grid_alignment": "RasterPixelIsPoint; north-up source centres",
+  "crop_bbox_wgs84": [
+    114.3945,
+    30.5065,
+    114.432,
+    30.5305
+  ],
+  "crop": "integer source-pixel crop, nearest-enclosing centres plus one-pixel context; no resampling or interpolation",
+  "runtime_sampling": "piecewise-linear interpolation on a fixed two-triangle source-grid TIN; identical TIN for terrain and covers",
+  "license": "Copernicus DEM GLO-30 free licence; attribution and adapted-data notice required",
+  "license_url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+  "attribution": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+  "dataset_doi": "https://doi.org/10.5270/ESA-c5d3d65",
+  "aws_dataset_readme": "https://copernicus-dem-30m.s3.amazonaws.com/readme.html",
+  "download_dependencies": [
+    "numpy",
+    "tifffile",
+    "imagecodecs"
+  ],
+  "source_values": "elevation_m contains unmodified float32 source samples",
+  "reproduce": "python src/fetch_campus_dem.py product/hust-campus-dem.npz"
+}
