@@ -442,6 +442,16 @@ export class SocialService {
           if (reason) hide.run(reason,post.id)
         }
       }
+      // Only pre-upgrade posts lose publisher privileges. Future admin posts stay managed.
+      if (this.db.prepare('PRAGMA user_version').get().user_version === 0) {
+        const hide = this.db.prepare('UPDATE social_posts SET hidden=1,reason=? WHERE id=?')
+        const visible = this.db.prepare('SELECT id,title,content FROM social_posts WHERE managed=1 AND hidden=0').all()
+        for (const post of visible) {
+          const reason = moderateText(`${post.title}\n${post.content}`)
+          if (reason) hide.run(reason,post.id)
+        }
+        this.db.exec('UPDATE social_posts SET managed=0 WHERE managed=1; PRAGMA user_version=1')
+      }
       this.db.exec(`CREATE TABLE IF NOT EXISTS social_seeds(id TEXT PRIMARY KEY) WITHOUT ROWID`)
       this.managerId = this.db.prepare(`SELECT id FROM social_accounts WHERE subject_hash='system:publisher'`).get()?.id ??
         this.db.prepare(`INSERT INTO social_accounts(subject_hash,username,created_at) VALUES ('system:publisher','校园留言',?) RETURNING id`)
@@ -520,21 +530,24 @@ export class SocialService {
     if (!existsSync(file)) return
     const imported = this.db.prepare('INSERT OR IGNORE INTO social_seeds(id) VALUES (?)')
     const add = this.db.prepare(`INSERT INTO social_posts
-      (id,author_id,place_id,content,created_at_ms,created_at,managed,title,credit,meals,dining_place_id,sentiment)
-      VALUES (?,?,?,?,?,?,1,?,?,?,?,?)`)
+      (id,author_id,place_id,content,created_at_ms,created_at,title,credit,meals,dining_place_id,sentiment,hidden,reason)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     const photo = this.db.prepare(`INSERT INTO social_images(post_id,jpeg,mime) VALUES (?,?,'image/webp')`)
     for (const post of JSON.parse(readFileSync(file,'utf8'))) {
       if (!imported.run(post.id).changes) continue
       const place = this.places.get(post.placeId)
       if (!place || Boolean(place.diningHall)!==Boolean(post.meals)) throw new Error(`留言缺少对应地点：${post.id}`)
       const ms = post.date ? Date.parse(`${post.date}T00:00:00+08:00`) : this.timestamp()
+      const reason = moderateText(`${post.title}\n${post.content}`)
       add.run(post.id,this.managerId,post.placeId,post.content,ms,new Date(ms).toISOString(),post.title,post.credit,
-        post.meals ? JSON.stringify(post.meals) : null,post.meals ? post.placeId : null,post.meals ? sentimentOf(post.content) : null)
+        post.meals ? JSON.stringify(post.meals) : null,post.meals ? post.placeId : null,post.meals ? sentimentOf(post.content) : null,
+        Number(!!reason),reason)
       if (post.image) photo.run(post.id,readFileSync(path.join(root,'seed-images',path.basename(post.image))))
     }
     if (this.db.prepare(`SELECT 1 FROM sqlite_schema WHERE type='table' AND name='guide_likes'`).get()) {
       this.db.exec(`INSERT OR IGNORE INTO social_likes(post_id,user_id,created_at)
-        SELECT g.guide_id,g.user_id,g.created_at FROM guide_likes g JOIN social_posts p ON p.id=g.guide_id AND p.managed=1;
+        SELECT g.guide_id,g.user_id,g.created_at FROM guide_likes g
+        JOIN social_seeds s ON s.id=g.guide_id JOIN social_posts p ON p.id=s.id;
         DROP TABLE guide_likes`)
     }
   }

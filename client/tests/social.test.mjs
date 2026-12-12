@@ -909,8 +909,9 @@ test('migrated posts share the like, image, bookmark and venue APIs and never re
   old.close()
   const id='guide-campus',dish='guide-meal'
   await writeFile(path.join(site.root,'post-seeds.json'),JSON.stringify([
-    {id,placeId:'east9',title:'银杏',content:'落叶了',date:'2024-12-10',credit:'摄影同学'},
+    {id,placeId:'east9',title:'银杏',content:'落叶了',date:'2026-12-10',credit:'摄影同学'},
     {id:dish,placeId:'canteen',title:'热干面',content:'好吃',credit:'投稿',meals:['早餐'],date:'2024-12-12'},
+    {id:'guide-blocked',placeId:'track',title:'今晚找人围殴同学',content:'操场',credit:'投稿'},
   ]))
   server=await runningServer(t,site,{now:()=>INITIAL_TIME})
   const guest=server.browser(),a=await server.member('同名',undefined,'reader-a'),b=await server.member('同名',undefined,'reader-b')
@@ -922,22 +923,75 @@ test('migrated posts share the like, image, bookmark and venue APIs and never re
   assert.equal((await a.like(dish,true)).json().post.likes,1)
   assert.equal((await b.like(id,true)).json().post.likes,2)
   const publicFeed=(await guest.feed('?nearby=1&venue=canteen')).json()
-  assert.deepEqual(publicFeed.managed.map(p=>p.id),[dish,id])
-  assert.ok(publicFeed.managed.every(p=>!p.liked && !p.archived && !p.bookmarked && !p.own && !p.source))
+  assert.deepEqual(publicFeed.managed,[])
+  assert.deepEqual(publicFeed.posts.map(p=>[p.id,p.likes]),[[id,2]])
+  assert.deepEqual(publicFeed.nearby.map(p=>[p.id,p.credit]),[[id,'摄影同学']])
+  assert.deepEqual(publicFeed.dining.map(p=>p.id),[dish])
+  assert.ok([...publicFeed.nearby,...publicFeed.dining].every(p=>!p.managed && !p.liked && !p.archived && !p.bookmarked && !p.own && !p.source))
   assert.deepEqual(publicFeed.reviews.map(p=>[p.id,p.likes,p.meals]),[[dish,1,['早餐']]])
   assert.deepEqual(publicFeed.reviewCounts,{canteen:{positive:1,negative:0}})
-  for (const list of ['mine','liked','posts','nearby']) assert.deepEqual(publicFeed[list],[])
+  for (const list of ['mine','liked']) assert.deepEqual(publicFeed[list],[])
   await server.close()
   const db=new DatabaseSync(database)
   db.exec(`UPDATE social_posts SET title='新标题' WHERE id='guide-campus'; DELETE FROM social_posts WHERE id='guide-meal'`)
   db.close()
   server=await runningServer(t,site,{now:()=>INITIAL_TIME+10*86400000})
   const back=await server.member('另一个昵称',undefined,'reader-a')
-  const history=(await back.feed()).json()
-  assert.deepEqual(history.managed.map(p=>[p.id,p.title,p.likes]),[[id,'新标题',2]])
-  assert.deepEqual(history.bookmarks.map(p=>p.id),[id])
+  const history=(await back.feed('?nearby=1&venue=canteen')).json()
+  for (const list of ['managed','nearby','dining','reviews']) assert.deepEqual(history[list],[])
+  assert.deepEqual(history.bookmarks.map(p=>[p.id,p.title,p.likes,p.archived]),[[id,'新标题',2,true]])
   assert.equal((await back.like(id,false)).json().post.likes,1)
   assert.deepEqual((await back.feed()).json().liked,[])
+})
+
+test('upgrade converts existing posts and reviews once, preserving the 3+3 pool, photos, moderation and interactions',async t=>{
+  const site=await fixture(t)
+  const now=()=>INITIAL_TIME
+  let server=await runningServer(t,site,{now})
+  const reader=await server.member('读者')
+  await server.close()
+  const db=new DatabaseSync(path.join(site.socialDir,'campus-social.sqlite'))
+  site.closers.add(()=>db.close())
+  const author=db.prepare("SELECT id FROM social_accounts WHERE subject_hash='system:publisher'").get().id
+  const readerId=db.prepare("SELECT id FROM social_accounts WHERE username='读者'").get().id
+  const created=new Date(INITIAL_TIME-86400000).toISOString()
+  const publish=db.prepare(`INSERT INTO social_posts
+    (id,author_id,place_id,content,created_at_ms,created_at,managed,title,credit)
+    VALUES (?,?,'east9','校园影像',?,?,1,?,'摄影社')`)
+  const add=id=>publish.run(id,author,Date.parse(created),created,id)
+  for (const id of ['a','b','c','d','e','f','dish','hidden','flagged']) add(id)
+  db.exec(`PRAGMA user_version=0;
+    INSERT INTO social_seeds SELECT id FROM social_posts WHERE id<>'f';
+    UPDATE social_posts SET place_id='canteen',dining_place_id='canteen',meals='["早餐"]',sentiment='positive' WHERE id='dish';
+    UPDATE social_posts SET hidden=1,reason='manual' WHERE id='hidden';
+    UPDATE social_posts SET content='今晚找人围殴同学' WHERE id='flagged'`)
+  const like=db.prepare('INSERT INTO social_likes VALUES (?,?,?)')
+  for (const id of ['a','b','c','dish']) like.run(id,readerId,new Date(INITIAL_TIME).toISOString())
+  db.prepare("INSERT INTO social_bookmarks VALUES (?,'dish',?)").run(readerId,INITIAL_TIME)
+  db.prepare("INSERT INTO social_images(post_id,jpeg) VALUES ('dish',?)").run(picture)
+  server=await runningServer(t,site,{now})
+  const client=server.browser(reader.cookie)
+  const feed=(await client.feed('?nearby=1&venue=canteen')).json()
+  assert.deepEqual(feed.managed,[])
+  assert.deepEqual(feed.nearby.map(p=>p.id),['a','b','c','d','e','f'])
+  const picks=createFeedPicker(()=>0.5)(feed.posts,feed.nearby,new Map([['east9',{anchor:[0,0,0]}]]),[1,0,0])
+  assert.deepEqual(picks.map(p=>[p.id,p.recommendation]),[
+    ['a','popular'],['b','popular'],['c','popular'],['d','nearby'],['e','nearby'],['f','nearby']])
+  const [dish]=feed.reviews
+  assert.deepEqual(feed.dining,[dish])
+  assert.deepEqual(feed.bookmarks,[dish])
+  assert.deepEqual([dish.id,dish.createdAt,dish.title,dish.credit,dish.meals,dish.likes,dish.liked,dish.bookmarked],
+    ['dish',created,'dish','摄影社',['早餐'],1,true,true])
+  assert.deepEqual((await client.request(dish.imageUrl)).buffer,picture)
+  assert.deepEqual(db.prepare('SELECT id,reason,managed FROM social_posts WHERE hidden=1 ORDER BY id').all().map(Object.values),
+    [['flagged','ai:violence',0],['hidden','manual',0]])
+  await server.close()
+  add('announcement')
+  server=await runningServer(t,site,{now:()=>INITIAL_TIME+7*86400000})
+  const after=(await server.browser().feed('?nearby=1&venue=canteen')).json()
+  assert.deepEqual(after.managed.map(p=>p.id),['announcement'])
+  assert.deepEqual(after.nearby,[])
+  assert.deepEqual(after.reviews.map(p=>p.id),['dish'])
 })
 
 test('a blocked public post has no visible content, photos, interactions, review totals or private-map exceptions',async t=>{
