@@ -13,6 +13,7 @@ import android.view.KeyEvent;
 import android.view.WindowInsets;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -60,6 +61,7 @@ public final class CampusActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setGeolocationEnabled(true);
+        web.addJavascriptInterface(new LocationAccess(), "CampusLocationAccess");
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -120,6 +122,12 @@ public final class CampusActivity extends Activity {
     private boolean hasLocation() {
         return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
             || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    // WebView site permissions do not report the lifetime of Android's runtime grant.
+    // This read-only check never requests permission or returns coordinates.
+    private final class LocationAccess {
+        @JavascriptInterface public boolean granted() { return hasLocation(); }
     }
 
     private final class SystemRequests extends WebChromeClient {

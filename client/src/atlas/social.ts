@@ -10,6 +10,10 @@ export interface CampusPost {
   id: string
   placeId: string
   virtual?: boolean
+  managed?: boolean
+  title?: string
+  credit?: string
+  meals?: string[]
   category: 'general' | 'dining'
   diningPlaceId?: string
   content: string
@@ -17,6 +21,7 @@ export interface CampusPost {
   createdAt: string
   likes: number
   liked: boolean
+  likedAt?: string
   bookmarked: boolean
   own: boolean
   archived?: boolean
@@ -51,6 +56,7 @@ type Preferences = Record<'courses'|'dining'|'posts',boolean>
 type Reply = {
   username?: unknown; viewer?: unknown; scheduleAccess?: boolean; posts?: unknown; dining?: unknown
   preferences?: Partial<Preferences>
+  managed?: unknown
   mine?: unknown; liked?:unknown; post?: unknown; error?: { message?: string }; nearby?: unknown
   bookmarks?:unknown; reviews?:unknown; reviewCounts?:ReviewCounts; venue?:string
 } & Partial<LoginChallenge>
@@ -136,6 +142,7 @@ export function useSocial(places: () => Place[], gps: CampusGPS) {
   const reviews = ref<CampusPost[]>([])
   const own = ref<CampusPost[]>([])
   const likes = ref<CampusPost[]>([])
+  const managed = ref<CampusPost[]>([])
   const saved = ref<CampusPost[]>([])
   const nearby = ref<CampusPost[]>([])
   const venueReviews = ref<CampusPost[]>([])
@@ -152,7 +159,7 @@ export function useSocial(places: () => Place[], gps: CampusGPS) {
   })
   const socialPlaces = computed(() => {
     const all = new Map(known.value)
-    for (const list of [recent.value, posts.value, reviews.value, own.value, likes.value, saved.value, venueReviews.value]) for (const {placeId} of list) {
+    for (const list of [recent.value, posts.value, managed.value, reviews.value, own.value, likes.value, saved.value, venueReviews.value]) for (const {placeId} of list) {
       if (all.has(placeId)) continue
       const place = pointPlace(placeId,known.value.values())
       if (place) all.set(placeId,place)
@@ -177,9 +184,13 @@ export function useSocial(places: () => Place[], gps: CampusGPS) {
   })
   const mapped = (post: CampusPost) => known.value.has(post.placeId) || /^point:-?\d+:-?\d+$/.test(post.placeId)
   const recent = computed(() => nearby.value.filter(mapped))
-  const feed = computed(() => pick.value(posts.value.filter(mapped), recent.value, known.value,
-    gps.point.value ?? gps.approximate.value, !gps.point.value))
-  const diningPosts = computed(() => reviews.value.filter(post => post.diningPlaceId && known.value.has(post.diningPlaceId)))
+  const feed = computed(() => {
+    const picks=pick.value(posts.value.filter(mapped), recent.value, known.value,
+      gps.point.value ?? gps.approximate.value, !gps.point.value)
+    return picks.concat(managed.value)
+  })
+  const diningPosts = computed(() => reviews.value.concat(managed.value.filter(p=>p.category==='dining'))
+    .filter(post => post.diningPlaceId && known.value.has(post.diningPlaceId)))
   // An older post still belongs in the account history if the map no longer contains its building.
   const defaults:Preferences={courses:true,dining:true,posts:true}
   const settings = reactive({...defaults})
@@ -249,6 +260,7 @@ export function useSocial(places: () => Place[], gps: CampusGPS) {
     reviews.value = data.dining.filter(isPost)
     own.value = data.username ? data.mine.filter(isPost) : []
     likes.value = data.username && Array.isArray(data.liked) ? data.liked.filter(isPost) : []
+    managed.value = Array.isArray(data.managed) ? data.managed.filter(isPost) : []
     saved.value = data.username && Array.isArray(data.bookmarks) ? data.bookmarks.filter(isPost) : []
     nearby.value = Array.isArray(data.nearby) ? data.nearby.filter(isPost) : []
     reviewCounts.value = data.reviewCounts ?? {}
@@ -307,7 +319,7 @@ export function useSocial(places: () => Place[], gps: CampusGPS) {
     }
   }
 
-  async function submit(path: string, method: 'POST' | 'PUT', body: object, accept: (post: CampusPost) => boolean) {
+  async function write(path:string, method:'POST'|'PUT', body:object, apply:(reply:Reply)=>boolean) {
     if (!viewer.value || !available.value || busy.value) return false
     // A GET started before a write must not replace its newer receipt.
     active?.abort()
@@ -315,22 +327,9 @@ export function useSocial(places: () => Place[], gps: CampusGPS) {
     busy.value = true
     error.value = ''
     try {
-      const { post } = await requestJson(request, path, method, body, viewer.value)
+      const reply = await requestJson(request, path, method, body, viewer.value)
       if (active !== request) return false
-      if (!isPost(post) || !accept(post)) throw new Error('未收到匹配的回执，请先核对留言列表。')
-      if (method === 'POST') {
-        own.value.unshift(post)
-        if (post.category==='dining') queued=true
-      } else {
-        for (const list of [posts,nearby,reviews,own,likes,saved,venueReviews]) {
-          const index = list.value.findIndex(item=>item.id===post.id)
-          const belongs = list===saved ? post.bookmarked : list===likes ? post.liked : undefined
-          if (index>=0) {
-            if (belongs===false) list.value.splice(index,1)
-            else list.value[index]=post
-          } else if (belongs && (list===saved || path.endsWith('/like'))) list.value.unshift(post)
-        }
-      }
+      if (!apply(reply)) throw new Error('未收到匹配的回执，请先核对留言列表。')
       return true
     } catch (cause) {
       if (active !== request) return false
@@ -342,6 +341,7 @@ export function useSocial(places: () => Place[], gps: CampusGPS) {
         saved.value = []
         nearby.value = []
         likes.value = []
+        managed.value = []
         venueReviews.value = []
         own.value = []
         posts.value = []
@@ -356,9 +356,29 @@ export function useSocial(places: () => Place[], gps: CampusGPS) {
     }
   }
 
+  function submit(path: string, method: 'POST' | 'PUT', body: object, accept: (post: CampusPost) => boolean) {
+    return write(path,method,body,({post})=>{
+      if (!isPost(post) || !accept(post)) return false
+      if (method === 'POST') {
+        own.value.unshift(post)
+        if (post.category==='dining') queued=true
+      } else {
+        for (const list of [posts,nearby,managed,reviews,own,likes,saved,venueReviews]) {
+          const index = list.value.findIndex(item=>item.id===post.id)
+          const belongs = list===saved ? post.bookmarked : list===likes ? post.liked : undefined
+          if (index>=0) {
+            if (belongs===false) list.value.splice(index,1)
+            else list.value[index]=post
+          } else if (belongs && (list===saved || path.endsWith('/like'))) list.value.unshift(post)
+        }
+      }
+      return true
+    })
+  }
+
   async function publish(content: string, image?: File) {
     const text = content.trim()
-    if (!address.value) { error.value = '未获取到地图内的位置，请重新定位。'; return false }
+    if (!address.value) { error.value = '暂时无法确定发布地点，请在个人中心检查定位。'; return false }
     const {fix:location,place} = address.value
     if ((!text && !image) || [...text].length > MAX_CONTENT) { error.value = `请添加文字或图片，最多 ${MAX_CONTENT} 字。`; return false }
     let form: FormData | undefined
@@ -372,10 +392,10 @@ export function useSocial(places: () => Place[], gps: CampusGPS) {
       post => post.placeId === place.id && post.virtual === location.virtual && post.content === text && Boolean(post.imageUrl) === Boolean(image))
   }
 
-  function like(post: CampusPost) {
-    const liked = !post.liked
-    return submit(`posts/${encodeURIComponent(post.id)}/like`, 'PUT', { liked },
-      receipt => receipt.id === post.id && receipt.liked === liked)
+  function like(entry:CampusPost) {
+    const liked = !entry.liked
+    const path = `posts/${encodeURIComponent(entry.id)}/like`
+    return submit(path,'PUT',{liked},receipt => receipt.id===entry.id && receipt.liked===liked)
   }
 
   function bookmark(post:CampusPost) {

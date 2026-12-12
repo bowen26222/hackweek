@@ -18,9 +18,9 @@ export interface CampusGPS {
   start: () => void
   stop: () => void
   simulate: (x:number,z:number) => void
-  locateForPost: () => void
-  finishPost: () => void
 }
+const LOCATION_KEY='life.location.enabled'
+
 const MAX_RADIUS = 40
 const APPROXIMATE_RADIUS = 150
 const FRESH_MS = 10_000
@@ -28,7 +28,7 @@ const RETAIN_MS = 120_000
 const ACQUIRE_MS = 20_000
 const messages = {
   idle:'尚未开启定位', locating:'正在获取设备位置…', inside:'校内', outside:'校外',
-  denied:'定位被拒绝，请在浏览器设置中授权', unavailable:'设备未能提供位置', timeout:'定位超时，请重试',
+  denied:'未获定位权限，请检查权限设置', unavailable:'设备未能提供位置', timeout:'暂未获取到位置',
   insecure:'请使用 HTTPS 或本机地址定位', unsupported:'浏览器不支持定位',
   // #ifndef CAMPUS_RELEASE
   virtual:'模拟中',
@@ -58,13 +58,23 @@ export function useCampusLocation(): CampusGPS {
     }
     return messages[status.value]
   })
-  let composerOnly = false
+  const native=(globalThis as typeof globalThis & {CampusLocationAccess?:{granted():boolean}}).CampusLocationAccess
+  let enabled=false
+  try { enabled=globalThis.localStorage?.getItem(LOCATION_KEY)==='1' }
+  catch { /* Site storage may be disabled. Keep the switch in this tab only. */ }
+  function remember(value:boolean) {
+    enabled=value
+    try {
+      if (value) globalThis.localStorage?.setItem(LOCATION_KEY,'1')
+      else globalThis.localStorage?.removeItem(LOCATION_KEY)
+    } catch { /* No durable storage in this browser. */ }
+  }
+  let permission:PermissionStatus|undefined
   let generation = 0
   let watch: { api: Geolocation; id: number } | null = null
   let deadline: ReturnType<typeof setTimeout> | undefined
   let freshness: ReturnType<typeof setTimeout> | undefined
   let refresh: ReturnType<typeof setTimeout> | undefined
-  let requestNow: (() => void) | undefined
 
   function clearDeadline() {
     clearTimeout(deadline)
@@ -82,17 +92,17 @@ export function useCampusLocation(): CampusGPS {
   function releaseWatch() {
     clearTimeout(refresh)
     refresh = undefined
-    requestNow = undefined
     if (watch) watch.api.clearWatch(watch.id)
     watch = null
     active.value = false
   }
 
-  function stop() {
+  function release() {
     // #ifndef CAMPUS_RELEASE
     picking.value = false
     // #endif
-    composerOnly = false
+    permission?.removeEventListener('change',onPermissionChange)
+    permission=undefined
     generation += 1
     clearDeadline()
     clearApproximate()
@@ -102,8 +112,45 @@ export function useCampusLocation(): CampusGPS {
     accuracy.value = null
   }
 
-  function start() {
+  function stop() {
+    remember(false)
+    release()
+  }
+  function onPermissionChange() {
+    if (!permission || permission.state==='granted') return
+    const denied=permission.state==='denied'
     stop()
+    if (denied) status.value='denied'
+  }
+  function granted() {
+    return native ? native.granted() : permission?.state==='granted'
+  }
+  async function observePermission(ticket:number) {
+    if (native || !navigator.permissions?.query) return
+    try {
+      const result=await navigator.permissions.query({name:'geolocation'})
+      if (ticket!==generation) return
+      permission=result
+      permission.addEventListener('change',onPermissionChange)
+    } catch { /* Without a silent grant check the user has to enable location manually. */ }
+  }
+  // Only the profile switch can initiate a permission prompt. A remembered
+  // switch alone is not permission: a one-time grant may already have expired.
+  function start() {
+    release()
+    remember(true)
+    void observePermission(generation)
+    track()
+  }
+  async function restore() {
+    if (!enabled || active.value || globalThis.document?.hidden || !globalThis.isSecureContext) return
+    const ticket=generation
+    await observePermission(ticket)
+    if (ticket!==generation || globalThis.document?.hidden) return
+    if (granted()) track()
+    else stop()
+  }
+  function track() {
     status.value = 'locating'
     if (!globalThis.isSecureContext) {
       status.value = 'insecure'
@@ -123,7 +170,7 @@ export function useCampusLocation(): CampusGPS {
     function scheduleRefresh(at: number, highAccuracy: boolean) {
       clearTimeout(refresh)
       refresh = setTimeout(() => {
-        if (current !== generation || requesting || globalThis.document?.hidden) return
+        if (current !== generation || requesting || globalThis.document?.hidden || !granted()) return
         requesting = true
         const onError: PositionErrorCallback = error => {
           requesting = false
@@ -136,16 +183,19 @@ export function useCampusLocation(): CampusGPS {
         }, onError, {enableHighAccuracy: highAccuracy, maximumAge: 0, timeout: 7_000})
       }, Math.max(0, at - Date.now()))
     }
-    requestNow = () => scheduleRefresh(Date.now(), true)
     function armDeadline() {
       // This is an initial acquisition deadline, not a movement deadline.
       // Stationary browsers may return the original timestamp on every read.
       if (lastTime !== -Infinity || deadline !== undefined) return
       const timer = setTimeout(() => {
         if (current !== generation || deadline !== timer) return
-        generation += 1
         deadline = undefined
-        releaseWatch()
+        // An acquisition timeout isn't a permission denial. Keep the watch
+        // alive for a late fix when permission is still confirmed.
+        if (!granted()) {
+          generation += 1
+          releaseWatch()
+        }
         clearApproximate()
         point.value = null
         accuracy.value = null
@@ -278,33 +328,28 @@ export function useCampusLocation(): CampusGPS {
 
   // #ifndef CAMPUS_RELEASE
   function simulate(x:number,z:number) {
-    stop()
+    release()
     point.value = pointOnCampus(x,z)
     status.value = point.value ? 'virtual' : 'outside'
     active.value = !!point.value
   }
   // #endif
 
-  // A composer may borrow an existing watch, but must not leave its own running.
-  function locateForPost() {
+  function visibilityChanged() {
     // #ifndef CAMPUS_RELEASE
-    picking.value = false
+    if (status.value==='virtual') return
     // #endif
-    if (point.value) return
-    if (active.value) {
-      requestNow?.()
-      return
-    }
-    start()
-    composerOnly = true
+    if (document.hidden) release()
+    else void restore()
   }
-  function finishPost() {
-    if (composerOnly) stop()
-  }
-
-  onScopeDispose(stop)
+  globalThis.document?.addEventListener('visibilitychange',visibilityChanged)
+  void restore()
+  onScopeDispose(()=>{
+    globalThis.document?.removeEventListener('visibilitychange',visibilityChanged)
+    release()
+  })
   return {
-    status, point, approximate, lastKnown, accuracy, active, message, start, stop, locateForPost, finishPost,
+    status, point, approximate, lastKnown, accuracy, active, message, start, stop,
     // #ifndef CAMPUS_RELEASE
     picking, simulate,
     // #endif

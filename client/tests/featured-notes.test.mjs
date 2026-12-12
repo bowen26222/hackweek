@@ -23,7 +23,11 @@ test('campus and restaurant guides link to the right kind of mapped venue, witho
     await file.close()
   }
   const places = new Map(catalog.places.map(p => [p.id, p]))
+  const ids = new Set()
   for (const entry of entries) {
+    assert.match(entry.id,/^guide-[a-zA-Z0-9-]{1,58}$/)
+    assert.ok(!ids.has(entry.id),`Duplicate like target: ${entry.id}`)
+    ids.add(entry.id)
     const place = places.get(entry.placeId)
     assert.ok(place, entry.title)
     assert.equal(Boolean(place.diningHall), Boolean(entry.meals), entry.title)

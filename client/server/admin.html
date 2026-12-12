@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>留言管理 · 活在华科大</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#173560;background:#b2c7dc repeating-linear-gradient(0deg,#fff1 0 1px,transparent 1px 4px);font:14px/1.6 Tahoma,'Microsoft YaHei',sans-serif}button,select,input,textarea{font:inherit;color:inherit;padding:7px 11px;border:1px solid #8da3bb;border-radius:2px;min-width:0}input,textarea,select{background:white;box-shadow:inset 1px 1px 2px #142b5330}button{cursor:pointer;white-space:nowrap;font-weight:bold;font-size:13px;border-color:#fff #57738c #57738c #fff;box-shadow:0 0 0 1px #8299af,inset 0 -2px #d3e2f3;background:linear-gradient(#fbfdff,#dbe7f6)}button:hover{filter:brightness(1.05)}button:active{box-shadow:inset 1px 1px 3px #4d638e94}button:disabled{cursor:default;opacity:.65}button.primary{background:linear-gradient(#3972c3,#17468b);box-shadow:0 0 0 1px #164581;color:white;border-color:#609ee3 #12376f #12376f #609ee3}button.danger,#warning{color:#9e2537}input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #2d72cf;outline-offset:1px}main,dialog{border:1px solid #466583;background:linear-gradient(135deg,#edf5fe,#d5e4f2);padding:5px;box-shadow:inset 1px 1px white,2px 3px #526b86,0 12px 36px #0e28473d}main{width:min(1040px,97%);margin:22px auto}header{display:flex;align-items:center;gap:14px;padding:14px 18px;background:linear-gradient(105deg,#10295a,#1c51a0 70%,#487dbf);color:white;border:1px solid #173768}header i{font:italic bold 23px/1 Arial;letter-spacing:-1px}header i b{color:#bbfa72}h1,h2{font-size:18px;margin:0}header small{font:11px Consolas,monospace;margin-left:auto;letter-spacing:1px;color:#def1ff}#actions,nav,footer,.row,.meta,.controls,.photo{display:flex;align-items:center;gap:9px;flex-wrap:wrap}#actions{padding:15px 12px}#search{flex:1;min-width:144px}nav{padding-left:9px;gap:4px}nav button{box-shadow:none;border:1px solid #8ca5be;border-bottom:0;min-height:40px;color:#405a80;padding:7px 15px}nav button[aria-pressed=true]{background:white;color:#14529e;border-top:3px solid #1e5cb6}nav button[data-key=hidden][aria-pressed=true]{border-top-color:#ab2a40;color:#92283c}#list{border:1px solid #99afc6;background:#fff;max-height:calc(100dvh - 253px);min-height:250px;overflow:auto;scrollbar-color:#8fa8c2 #e3edf8}article{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:16px;border-bottom:1px solid #cedaec;border-left:4px solid #538bc6}article:last-child{border-bottom:0}article[data-status=hidden]{border-left-color:#b44250;background:#fff8f5}article[data-status=archive]{border-left-color:#a1aaba;background:#f9fafc}article:hover{background:#edf5ff}.meta{font-size:12px;color:#506684;line-height:1.7;gap:6px}.meta strong{padding:1px 6px;border:1px solid #a2bdce;background:#e5f1fa;color:#174d7a}.meta .flag{color:#912834;background:#ffe8e6;border-color:#dfa39a}.meta .food{background:#fff2cf;color:#88500c;border-color:#daba81}.summary{overflow-wrap:anywhere;min-width:0}.summary p{white-space:pre-wrap;margin:5px 0 0;line-height:1.65;color:#283b54}.summary h3{font-size:16px;margin:6px 0 1px}.summary img{cursor:zoom-in;width:78px;height:78px;object-fit:cover;float:left;margin-right:14px;border:1px solid #90a7b8}.controls{justify-content:end;gap:7px}footer{padding:8px 10px 4px;color:#455d7b;font-size:12px}#notice{flex:1}#notice[data-error=true]{color:#942339}.empty{padding:44px;text-align:center;color:#667f97}dialog{width:min(520px,95vw);max-height:94dvh;color:inherit}dialog::backdrop{background:#0a234e70}dialog header{padding:7px 12px}dialog header button{margin-left:auto;padding:2px 10px;color:#173560}form{padding:12px;display:grid;gap:9px}form>label{font-weight:bold;display:grid;gap:4px}form input,textarea,select{font-weight:normal;font-size:14px}form input[type=checkbox]{accent-color:#1f5b9e;box-shadow:none}textarea{resize:vertical}.row label{white-space:nowrap}#place{width:100%}#mealOptions{padding:8px;background:#fff6dd;border:1px solid #e0c892;gap:6px}#preview{width:66px;height:64px;object-fit:cover}.photo input{flex:1;padding:5px;font-size:12px}.right{justify-content:end}#lightbox{width:auto;text-align:right}#lightbox img{max-width:88vw;max-height:78dvh;display:block;margin:6px auto 0}[hidden]{display:none!important}
+@media(max-width:690px){body{font-size:13px}main{margin:5px auto;width:99%}header{padding:11px;gap:9px}header small{display:none}header i{font-size:20px}h1{font-size:16px}#actions{padding:10px 3px}#actions button{padding:8px}nav{padding:0;display:grid;grid-template-columns:repeat(4,1fr)}nav button{padding:4px 0;font-size:12px}article{grid-template-columns:minmax(0,1fr);padding:11px;gap:9px}.controls button{min-height:35px}.summary img{width:60px;height:60px;margin-right:8px}#list{max-height:calc(100dvh - 201px)}form{padding:8px}form input,select,textarea{font-size:16px}footer{gap:4px;justify-content:space-between}#search{width:100px;min-width:100px}}
+</style>
+</head>
+<body>
+<main>
+<header><i>Life in <b>Hust</b></i><h1>留言管理</h1><small>COMMUNITY / LOCAL</small></header>
+<div id="actions"><input type="search" id="search" placeholder="搜索内容、标题或地点" aria-label="搜索留言"><button id="refresh">刷新</button><button id="create" class="primary" disabled>＋ 新建留言</button></div>
+<nav aria-label="筛选留言"></nav>
+<section id="list" aria-label="留言列表"></section>
+<footer><span role="status" id="notice"></span><span id="total"></span></footer>
+</main>
+<dialog id="editor" aria-labelledby="editor-title">
+<header><h2 id="editor-title">新建留言</h2><button type="button" id="cancel" aria-label="关闭编辑">×</button></header>
+<form>
+<label>标题（选填）<input id="title" maxlength="80"></label>
+<label>内容<textarea id="content" rows="4" maxlength="360" placeholder="最多 180 字，可配一张图片"></textarea></label>
+<div class="row"><label><input type="checkbox" id="food"> 餐饮点评</label><input type="search" id="filter" placeholder="查找地点" aria-label="查找地点"></div>
+<select id="place" required aria-label="发布地点"></select>
+<div class="row" id="mealOptions" hidden>
+<select id="rating" aria-label="评价"><option value="positive">好评</option><option value="negative">差评</option></select>
+<label><input type="checkbox" value="早餐">早餐</label><label><input type="checkbox" value="午餐">午餐</label><label><input type="checkbox" value="晚餐">晚餐</label>
+</div>
+<div class="photo"><img id="preview" alt="留言图片" hidden><input type="file" id="file" accept="image/jpeg,image/webp,image/png" aria-label="选择图片"><button type="button" id="remove" hidden>移除图片</button></div>
+<div role="alert" id="warning"></div>
+<div class="row right"><button type="button" id="discard">取消</button><button type="submit" class="primary" id="save">发布</button></div>
+</form>
+</dialog>
+<dialog id="lightbox"><button id="close-photo">关闭</button><img alt="留言大图"></dialog>
+<script>
+'use strict'
+const $=selector=>document.querySelector(selector)
+const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!=null)node.textContent=text;if(cls)node.className=cls;return node}
+const editor=$('#editor'),form=$('form'),list=$('#list'),lightbox=$('#lightbox')
+let posts=[],places=[],names=new Map(),filter='all',editing,image,uploadId=0,writing=false
+const reasons={sexual:'涉黄',violence:'涉暴',politics:'涉政'}
+const date=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'medium',timeStyle:'short'})
+function notice(text,error=false){$('#notice').textContent=text;$('#notice').dataset.error=error}
+async function api(route,body){
+ const response=await fetch('/api/'+route,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'})
+ const data=await response.json()
+ if(!response.ok)throw Error(data.error?.message||data.error||'请求失败')
+ return data
+}
+function status(p){
+ if(p.hidden)return 'hidden'
+ if(p.managed||p.diningPlaceId)return 'live'
+ return Date.now()-Date.parse(p.createdAt)>=604800000?'archive':'live'
+}
+function reason(p){
+ if(!p.reason)return '手动隐藏'
+ const [rule,kind]=p.reason.split(':')
+ return (rule==='word'?'违禁词':'AI')+' · '+(reasons[kind]||'待复核')
+}
+function card(p){
+ const box=el('article'),body=el('div',null,'summary'),details=el('div',null,'meta'),actions=el('div',null,'controls')
+ box.dataset.status=status(p);box.dataset.id=p.id
+ if(p.imageUrl){
+  const img=el('img');img.src=p.imageUrl;img.loading='lazy';img.alt='查看大图';img.tabIndex=0
+  img.onclick=()=>{$('#lightbox img').src=p.imageUrl;lightbox.showModal()}
+  img.onkeydown=e=>{if(e.key==='Enter')img.click()};body.append(img)
+ }
+ details.append(el('strong',p.managed?'管理员':'同学'))
+ if(p.diningPlaceId)details.append(el('strong',p.sentiment==='negative'?'差评':'好评','food'))
+ if(p.hidden)details.append(el('strong',reason(p),'flag'))
+ else if(box.dataset.status==='archive')details.append(el('span','已归档'))
+ details.append(el('b',names.get(p.diningPlaceId||p.placeId)||p.placeId),el('span',date.format(new Date(p.createdAt))),el('span',p.likes+' 赞'))
+ body.append(details);if(p.title)body.append(el('h3',p.title));if(p.content)body.append(el('p',p.content))
+ function button(title,onclick,cls){const b=el('button',title,cls);b.onclick=onclick;actions.append(b)}
+ if(p.managed)button('编辑',()=>edit(p))
+ button(p.hidden?'恢复':'隐藏',()=>change('visibility',{id:p.id,hidden:!p.hidden}),p.hidden?'primary':'')
+ if(p.managed)button('删除',()=>{if(confirm('永久删除这条留言及其图片、点赞和收藏？'))change('delete',{id:p.id})},'danger')
+ box.append(body,actions);return box
+}
+const tabs=[['all','全部',()=>true],['managed','管理员',p=>p.managed],['normal','同学',p=>!p.managed],['hidden','已隐藏',p=>p.hidden]]
+function render(){
+ const term=$('#search').value.trim().toLowerCase()
+ const results=posts.filter(p=>!term||[p.title,p.content,names.get(p.diningPlaceId||p.placeId),p.placeId].some(t=>t?.toLowerCase().includes(term)))
+ $('nav').replaceChildren(...tabs.map(([key,title,accept])=>{
+  const button=el('button',title+' '+results.filter(accept).length);button.dataset.key=key;button.setAttribute('aria-pressed',key===filter)
+  button.onclick=()=>{filter=key;list.scrollTop=0;render()};return button
+ }))
+ const rows=results.filter(tabs.find(t=>t[0]===filter)[2])
+ list.replaceChildren(...(rows.length?rows.map(card):[el('p','没有符合条件的留言','empty')]))
+ $('#total').textContent=`共 ${rows.length} 条 · 隐藏 ${rows.filter(p=>p.hidden).length} 条`
+}
+async function reload(message){
+ $('#refresh').disabled=true
+ try{
+  const data=await api('posts');posts=data.posts;places=data.places;names=new Map(places.map(p=>[p.id,p.name]));render();$('#create').disabled=false;notice(message||'已更新')
+ }catch(e){notice('读取失败，请刷新：'+e.message,true)}finally{$('#refresh').disabled=false}
+}
+async function change(route,body){
+ if(writing)return
+ writing=true;$('#save').disabled=true
+ try{
+  await api(route,body)
+  if(editor.open)editor.close()
+  await reload(route==='save'?'留言已保存':route==='delete'?'留言已删除':body.hidden?'已隐藏':'已恢复')
+ }catch(e){if(editor.open)$('#warning').textContent=e.message;else notice(e.message,true)}finally{writing=false;$('#save').disabled=false}
+}
+function options(id){
+ const dining=$('#food').checked,q=$('#filter').value.trim().toLowerCase()
+ $('#mealOptions').hidden=!dining
+ const available=places.filter(p=>(!dining||p.diningHall)&&p.name.toLowerCase().includes(q))
+ $('#place').replaceChildren(new Option('请选择地点',''),...available.map(p=>new Option(p.name,p.id)))
+ $('#place').value=available.some(p=>p.id===id)?id:available.length===1?available[0].id:''
+}
+function preview(src){
+ const img=$('#preview');img.hidden=$('#remove').hidden=!src
+ if(src)img.src=src;else img.removeAttribute('src')
+}
+function edit(post){
+ form.reset();editing=post;image=undefined;uploadId++;$('#save').disabled=false;$('#warning').textContent=''
+ $('#editor-title').textContent=post?'编辑留言':'新建留言';$('#save').textContent=post?'保存':'发布'
+ $('#title').value=post?.title||'';$('#content').value=post?.content||'';$('#food').checked=!!post?.diningPlaceId
+ options(post?.placeId);$('#rating').value=post?.sentiment||'positive'
+ for(const input of document.querySelectorAll('#mealOptions input'))input.checked=post?.meals.includes(input.value)||false
+ preview(post?.imageUrl);editor.showModal()
+}
+async function prepare(file){
+ if(file.size>12*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('请选择 12 MB 内的 JPG、PNG 或 WebP 图片。')
+ const raw=await createImageBitmap(file)
+ try{
+  const canvas=el('canvas'),ctx=canvas.getContext('2d'),limit=Math.max(raw.width,raw.height)
+  for(let side=Math.min(1600,limit);side>=1;side=Math.floor(side*.75)){
+   canvas.width=Math.max(1,Math.round(raw.width*side/limit));canvas.height=Math.max(1,Math.round(raw.height*side/limit))
+   ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(raw,0,0,canvas.width,canvas.height)
+   const jpeg=canvas.toDataURL('image/jpeg',.86)
+   if(jpeg.startsWith('data:image/jpeg;')&&jpeg.length<1398100)return jpeg
+  }
+  throw Error('图片无法压缩，请换一张。')
+ }finally{raw.close()}
+}
+$('#file').onchange=async()=>{
+ const file=$('#file').files[0];if(!file)return
+ const id=++uploadId;$('#save').disabled=true;$('#warning').textContent='处理图片中…'
+ try{const data=await prepare(file);if(id===uploadId){image=data;preview(image);$('#warning').textContent=''}}
+ catch(e){if(id===uploadId)$('#warning').textContent=e.message}
+ finally{if(id===uploadId){$('#save').disabled=false;$('#file').value=''}}
+}
+$('#remove').onclick=()=>{uploadId++;image=null;preview();$('#save').disabled=false;$('#warning').textContent=''}
+form.onsubmit=e=>{
+ e.preventDefault();if($('#save').disabled)return
+ const content=$('#content').value.trim(),dining=$('#food').checked
+ if([...content].length>180){$('#warning').textContent='正文不能超过 180 字。';return}
+ if(!content&&$('#preview').hidden){$('#warning').textContent='请添加正文或图片。';return}
+ const input={id:editing?.id,title:$('#title').value.trim(),placeId:$('#place').value,content,dining,image}
+ if(dining){input.sentiment=$('#rating').value;input.meals=Array.from(document.querySelectorAll('#mealOptions input:checked'),node=>node.value)}
+ change('save',input)
+}
+$('#food').onchange=()=>options($('#place').value);$('#filter').oninput=()=>options($('#place').value)
+$('#cancel').onclick=$('#discard').onclick=()=>editor.close();$('#close-photo').onclick=()=>lightbox.close()
+$('#search').oninput=()=>{list.scrollTop=0;render()};$('#refresh').onclick=()=>reload();$('#create').onclick=()=>edit();reload()
+</script>
+</body></html>

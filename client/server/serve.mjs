@@ -480,7 +480,7 @@ function createHandler({ root, apiKey, fetchImpl, cli, community, publicOrigin, 
         const result = await getSocialService().handle(request, pathname, searchParams)
         if (result.image) {
           response.writeHead(result.status, {
-            'Content-Type': 'image/jpeg',
+            'Content-Type': result.mime,
             'Content-Length': result.image.byteLength,
             'Cache-Control': 'private, no-store',
             'Content-Security-Policy': "default-src 'none'; sandbox",

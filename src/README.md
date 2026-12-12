@@ -85,9 +85,11 @@ python src/render_east_campus.py product/hust-campus.glb product/hust-campus-pre
 
 **三个位置有不同用途。** [campus-geo.ts](../client/src/atlas/campus-geo.ts) 用与模型相同的投影和三角插值计算蓝点高度，并按校界多边形排除校外位置。[planner.ts](../client/src/atlas/planner.ts) 记录个人日程选点，不改设备位置。[post-location.ts](../client/server/post-location.ts) 则将发帖时的公开坐标取整到 5 米网格，由服务端判断是否位于建筑内或距离墙面不超过 15 米，找不到建筑才生成 `point:x:z`。设备坐标不能作为本人到场的证明。
 
-**留言与推荐。** [social.mjs](../client/server/social.mjs) 将普通留言的公开期限制为 7 天。作者、仍点赞或收藏的账号可以通过个人中心查看历史记录，图片接口执行相同权限检查；餐饮点评长期公开。分类使用地点、店名和内容规则，并非人工审核。服务端返回当日热门候选，客户端 [recommendations.ts](../client/src/atlas/recommendations.ts) 抽取一条，再在本机按距离选三条不重复的内容。没有位置时按发布时间选取。
+**留言与推荐。** [social.mjs](../client/server/social.mjs) 统一保存管理员和用户留言、点赞、收藏和图像。普通帖公开七天，作者和收藏者的地图长期可见，点赞历史不延长公开期。餐饮点评长期保留，支持按时间或赞数排序。服务端按北京时间当天有效赞数取前三，[客户端](../client/src/atlas/recommendations.ts) 在设备端按距离加权随机选择另外三条，无定位时补最新三条。
 
-**饭点只推荐一家。** [dining.ts](../client/src/atlas/dining.ts) 按餐次过滤本人帖子、差评、停业提示和不符合当前餐次的内容，先按地点去重，缺少合适点评时使用带来源的图文攻略。推荐不产生新的待办事项。
+**审核。** [moderation.mjs](../client/server/moderation.mjs) 先规范化并匹配违禁词，再以小规模人工标注的中文短句训练字符 n-gram 多分类逻辑回归。仅审核文本，不发送给第三方，不进行图像语义识别。分类器可能误判或漏判，[管理员后台](../client/server/admin.mjs) 可复核和下架。审核隐藏对推荐、图片、历史和互动同时生效。
+
+**饭点只推荐一家。** [dining.ts](../client/src/atlas/dining.ts) 按餐次过滤本人帖子、差评、停业提示和不符合当前餐次的内容，先按地点去重，缺少合适点评时使用管理员发布的餐饮留言。推荐不产生新的待办事项。
 
 ## 5. 构建和验证
 
@@ -109,4 +111,4 @@ npm run test:agenda
 
 - [© OpenStreetMap contributors · ODbL](https://www.openstreetmap.org/copyright)：[地图摘录及范围](../product/hust-campus-map-source.json)。建筑补充数据来自 [Overture Maps](https://docs.overturemaps.org/guides/buildings/) 和 [Qian Shi 等的东亚建筑数据](https://doi.org/10.5281/zenodo.8174931)，见[建筑几何与许可](../product/hust-campus-building-geometry-source.json)。
 - [Copernicus GLO-30](../product/hust-campus-dem-source.json) 与 [Sentinel、Mapzen、USGS 等数据](../product/hust-campus-survey-source.json)用于校园级地形和地表参考。网格细化不会提高原始测量精度。楼高、铺位、桥台和未实测的构件为示意，不能作为测绘或无障碍导航依据。
-- [楼栋资料索引](../product/hust-building-directory.json)、[东区资料](../product/hust-east-academics.json)、[西区资料](../product/hust-west-academics.json)和[课程资料](../product/hust-course-venues.json)保留来源。查课快照不是全校实时开课总表。摘编图文保留作者和原帖链接；第三方资料及 [model-viewer](../product/vendor/model-viewer-LICENSE.txt) 适用各自的授权条款。
+- [楼栋资料索引](../product/hust-building-directory.json)、[东区资料](../product/hust-east-academics.json)、[西区资料](../product/hust-west-academics.json)和[课程资料](../product/hust-course-venues.json)保留来源。查课快照不是全校实时开课总表。导入图文保留文字署名，原始出处仅在构建数据中保存；第三方资料及 [model-viewer](../product/vendor/model-viewer-LICENSE.txt) 适用各自的授权条款。

@@ -22,8 +22,6 @@ import ScheduleBar from './ScheduleBar.vue'
 import { useCampusLocation } from '../atlas/location'
 import { useSocial } from '../atlas/social'
 import { createDiningPicker } from '../atlas/dining'
-import type { Guide } from '../atlas/dining-guides'
-import { campusNotes } from '../atlas/featured-notes'
 import type { CampusPost } from '../atlas/social'
 
 interface CampusMapHandle {
@@ -56,7 +54,7 @@ function centerSelf() {
   campusMapRef.value?.centerSelf()
   document.getElementById('map-stage')?.scrollIntoView({block:'nearest'})
 }
-const selectedPost = shallowRef<CampusPost | Guide>()
+const selectedPost = shallowRef<CampusPost>()
 const socialRef = ref<InstanceType<typeof SocialDesk> | null>(null)
 const gps = useCampusLocation()
 const { feed, recent, diningPosts, mine, likedPosts, bookmarks, bookmark, reroll, browse, venueReviews, reviewCounts, loadingReviews, planPlace,
@@ -74,27 +72,18 @@ const mapPlaces=computed(()=>{
   const pins=props.model.rows.flatMap(row=>row.place?.id.startsWith('pin:')?[row.place]:[])
   return pins.length ? socialPlaces.value.concat(pins) : socialPlaces.value
 })
-// Keep sourced cards distinct from student posts and out of the popularity draw.
-const digest = computed(()=>campusNotes.filter(note=>props.model.places.some(place=>place.id===note.placeId)))
-const displayedFeed = computed<(CampusPost | Guide)[]>(()=>[...feed.value,...digest.value])
 const mapPosts=computed(()=>{
   if (!settings.posts) return []
-  const visible:(CampusPost | Guide)[] = [...feed.value]
-  const taken = new Set([...feed.value,...bookmarks.value].map(p=>p.placeId))
-  if (settings.courses) for (const bubble of props.model.bubbles) taken.add(bubble.place.id)
-  for (const note of digest.value) {
-    if (visible.length >= 4) break
-    if (!taken.has(note.placeId)) visible.push(note)
+  const visible=new Map<string,CampusPost>()
+  for (const list of [mine.value,bookmarks.value,feed.value]) {
+    for (const post of list) if (!visible.has(post.id)) visible.set(post.id,post)
   }
-  return visible.concat(bookmarks.value.filter(saved=>!feed.value.some(post=>post.id===saved.id)))
+  return [...visible.values()]
 })
 watch(viewer, (current, previous) => {
   campusMapRef.value?.cancelPlan()
   props.actions.setViewer(current)
-  if (previous) {
-    gps.stop()
-    selectedPost.value=undefined
-  }
+  if (previous) selectedPost.value=undefined
 })
 // #ifndef CAMPUS_RELEASE
 watch(debugOpen, open => { if (!open) gps.picking.value = false })
@@ -116,10 +105,10 @@ const syncLabel = computed(() => {
 })
 const postDetail = computed(() => {
   const post = selectedPost.value
-  if (!post || 'source' in post) return post
+  if (!post) return
   return bookmarks.value.find(p=>p.id===post.id) ?? venueReviews.value.find(p=>p.id===post.id) ?? mine.value.find(p => p.id === post.id) ??
     (post.category === 'dining' ? diningPosts.value : recent.value).find(p => p.id === post.id) ??
-    likedPosts.value.find(p=>p.id===post.id)
+    likedPosts.value.find(p=>p.id===post.id) ?? feed.value.find(p=>p.id===post.id)
 })
 watch(postDetail, value => {
   if (!value) selectedPost.value = undefined
@@ -147,7 +136,6 @@ function reconnect() {
 
 const isConnected = computed(() => props.model.dataState !== 'disconnected')
 const mapSession = computed(() => `${props.model.source}:${props.model.accountId}:${isConnected.value}`)
-watch(mapSession, gps.stop)
 const pickDining = createDiningPicker()
 const dining = computed(() => settings.dining && props.model.remindersEnabled
   ? pickDining(props.model.date, props.model.time, props.model.places, diningPosts.value)
@@ -384,13 +372,13 @@ function scopeMeta(row: Row): { label: string; detail: string; tone: Scope } {
     <DebugPanel v-if="debugOpen" :key="mapSession" :model="model" :actions="actions" :gps="gps" :address="address?.place" />
     <!-- #endif -->
 
-    <SocialDesk :key="mapSession" ref="socialRef" :places="socialPlaces" :feed="displayedFeed" :recent="recent" :dining="venueReviews" :mine="mine"
+    <SocialDesk :key="mapSession" ref="socialRef" :places="socialPlaces" :feed="feed" :menus="diningPosts" :recent="recent" :dining="venueReviews" :mine="mine"
       :review-counts="reviewCounts" :loading-reviews="loadingReviews" @venue="browse" @reroll="reroll(); refreshSocial()"
       :gps="gps" :address="address?.place" :map-error="mapError"
       :available="socialAvailable" :busy="socialBusy" :error="socialError"
       :username="username" :viewer="viewer" @login="profile='login'" @profile="profile='home'"
-      :publish="publish" @post="selectedPost = $event" @retry="refreshSocial" />
-    <PostWindow v-if="postDetail" :entry="postDetail" :places="socialPlaces" :own="'own' in postDetail && postDetail.own" @bookmark="bookmark"
+      :publish="publish" @like="like" @post="selectedPost = $event" @retry="refreshSocial" />
+    <PostWindow v-if="postDetail" :entry="postDetail" :places="socialPlaces" @bookmark="bookmark"
       :available="socialAvailable" :busy="socialBusy" :error="socialError"
       :username="username" @login="profile='login'"
       @close="selectedPost = undefined" @locate="locatePost" @like="like" @retry="refreshSocial" />

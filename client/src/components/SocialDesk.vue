@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { prepareSocialImage } from '../atlas/social-image'
 import SocialPhoto from './SocialPhoto.vue'
 import SocialWindow from './SocialWindow.vue'
-import { diningGuides, guidesByPlace as guides, type DiningGuide, type Guide } from '../atlas/dining-guides'
+import EntryLike from './EntryLike.vue'
 import type { CampusPost, ReviewCounts } from '../atlas/social'
 import { venueKind } from '../atlas/dining'
 import type { Place } from '../atlas/types'
@@ -13,7 +13,8 @@ const props = defineProps<{
   places: Place[]
   username: string | null
   viewer: string | null
-  feed: (CampusPost | Guide)[]
+  feed: CampusPost[]
+  menus: CampusPost[]
   recent: CampusPost[]
   mine: CampusPost[]
   available: boolean
@@ -29,7 +30,8 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  post: [post: CampusPost | Guide]
+  post: [post: CampusPost]
+  like: [entry: CampusPost]
   retry: []
   login: []
   profile: []
@@ -84,20 +86,22 @@ const chosen = ref('')
 const selected = computed(()=>props.places.find(p=>p.id===chosen.value))
 const counts = (id:string) => props.reviewCounts[id] ?? {positive:0,negative:0}
 const total = (id:string) => counts(id).positive + counts(id).negative
-const guideRank = (id:string) => guides.get(id)?.[0]?.imageUrl ? 2 : guides.has(id) ? 1 : 0
+const sortOrder=ref<'time'|'likes'>('time')
 const term = computed(()=>search.value.trim().toLowerCase())
 const dishMatches = computed(()=>{
-  const found = new Map<string,DiningGuide>()
-  if (term.value) for (const guide of diningGuides) {
-    if (!found.has(guide.placeId) && guide.title.toLowerCase().includes(term.value)) found.set(guide.placeId,guide)
+  const found = new Map<string,CampusPost>()
+  for (const dish of props.menus) {
+    const id=dish.diningPlaceId
+    if (!id || (term.value && !`${dish.title ?? ''} ${dish.content}`.toLowerCase().includes(term.value))) continue
+    if (!found.has(id) || (!found.get(id)?.imageUrl && dish.imageUrl)) found.set(id,dish)
   }
   return found
 })
-const cover = (id:string) => (dishMatches.value.get(id) ?? guides.get(id)?.[0])?.imageUrl
+const cover = (id:string) => dishMatches.value.get(id)?.imageUrl
 const venues = computed(()=>{
   return props.places.filter(p=>p.diningHall && (kind.value==='全部'||venueKind(p)===kind.value)
     && (!term.value || [p.name,...p.aliases].some(name=>name.toLowerCase().includes(term.value)) || dishMatches.value.has(p.id)))
-    .sort((a,b)=>total(b.id)-total(a.id)||guideRank(b.id)-guideRank(a.id))
+    .sort((a,b)=>total(b.id)-total(a.id)||Number(!!cover(b.id))-Number(!!cover(a.id)))
 })
 function selectVenue(id:string) {
   if (chosen.value===id) return
@@ -109,7 +113,6 @@ function leaveVenue() {selectVenue('')}
 onBeforeUnmount(leaveVenue)
 const tabs = computed(() => props.username ? { ...publicTabs, mine: '我的留言' } : publicTabs)
 const tab = ref<keyof typeof publicTabs|'mine'>('feed')
-const isDigest = computed(()=>tab.value==='feed' && props.feed.length>0 && 'source' in props.feed[0]!)
 watch(tab,leaveVenue)
 watch(() => props.viewer, () => {
   composer.value?.close()
@@ -117,16 +120,11 @@ watch(() => props.viewer, () => {
   removeImage()
   if (tab.value === 'mine') tab.value = 'feed'
 })
-const items = computed<(CampusPost | Guide)[]>(() => {
-  if (tab.value === 'dining') {
-    if (!chosen.value) return []
-    const reviews=props.dining.filter(post=>post.diningPlaceId===chosen.value && (sentiment.value==='all'||post.sentiment===sentiment.value))
-    if (sentiment.value!=='all') return reviews
-    const menu = guides.get(chosen.value) ?? []
-    const match = dishMatches.value.get(chosen.value)
-    return match ? [match,...reviews,...menu.filter(g=>g!==match)] : [...reviews,...menu]
-  }
-  return props[tab.value]
+const items = computed(() => {
+  if (tab.value !== 'dining') return props[tab.value]
+  const reviews=props.dining.filter(post=>post.diningPlaceId===chosen.value && (sentiment.value==='all'||post.sentiment===sentiment.value))
+  // The server already orders by timestamp, so a stable sort keeps the newest tie first.
+  return sortOrder.value==='likes' ? reviews.sort((a,b)=>b.likes-a.likes) : reviews
 })
 const stamp = new Intl.DateTimeFormat('zh-CN', { timeZone:'Asia/Shanghai', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' })
 const placeName = (id: string) => props.places.find(place => place.id === id)?.name ?? id
@@ -153,7 +151,6 @@ function compose() {
   if (!props.username) return
   publishNotice.value = ''
   composer.value?.open()
-  props.gps.locateForPost()
 }
 
 function onDraftInput(event: Event) {
@@ -188,7 +185,7 @@ defineExpose({ open, close })
           :disabled="busy" @click="compose">{{ draft || image ? '继续编辑' : '写留言' }}</component>
       </template>
       <template v-else>
-        <span class="social-note">{{tab==='dining'?'校园餐饮':isDigest?'校园摘编':'近 7 天'}}</span>
+        <span class="social-note">{{tab==='dining'?'校园餐饮':'校园留言'}}</span>
         <component :is="'button'" type="button" class="social-btn primary" id="social-login" aria-haspopup="dialog"
           :disabled="!available || busy" @click="emit('login')">登录</component>
       </template>
@@ -214,6 +211,9 @@ defineExpose({ open, close })
         <div class="venue-title">
           <component :is="'button'" id="venue-back" type="button" class="social-btn" @click="leaveVenue">‹ 返回</component>
           <strong>{{selected.name}}</strong>
+          <select id="review-order" v-model="sortOrder" aria-label="点评排序">
+            <option value="time">按时间</option><option value="likes">按点赞</option>
+          </select>
         </div>
         <div class="segments">
           <component :is="'button'" type="button" :aria-pressed="sentiment==='all'" @click="sentiment='all'">全部</component>
@@ -230,44 +230,39 @@ defineExpose({ open, close })
           <small>{{venueKind(place)}}</small><strong>{{place.name}}</strong><small v-if="place.unavailable">暂停营业</small>
         </span>
         <span class="totals"><template v-if="total(place.id)">好评 {{counts(place.id).positive}} · 差评 {{counts(place.id).negative}}</template>
-          <template v-else>{{guides.has(place.id)?`${guides.get(place.id)!.length} 条攻略`:'暂无评论'}}</template> ›</span>
+          <template v-else>暂无评论</template> ›</span>
       </component>
     </div>
     <div v-else :key="tab+chosen+sentiment" class="post-list">
-      <div v-if="tab==='feed' && !gps.point.value" class="nearby-line">
-        <span>{{gpsStatus==='idle'?'附近留言':gpsMessage}}</span>
-        <component v-if="!gps.active.value" :is="'button'" type="button" id="nearby-locate" class="social-btn" @click="gps.start()">开启定位</component>
-      </div>
       <div v-if="!items.length" class="social-empty">
         <strong v-if="tab==='dining'">{{loadingReviews?'正在读取评论…':sentiment==='positive'?'暂无好评':sentiment==='negative'?'暂无差评':'暂无评论'}}</strong>
         <strong v-else>{{ tab === 'mine' ? '还没有留言' : '暂时没有新的日常分享' }}</strong>
       </div>
-      <component v-for="entry in items" :key="entry.id" :is="'button'" type="button" class="post-card"
-        :data-post-id="entry.id" :data-my-post-id="tab === 'mine' ? entry.id : undefined"
-        :class="{food:'source' in entry ? !!entry.meals : entry.category === 'dining'}" aria-haspopup="dialog" @click="emit('post',entry)">
-        <span class="post-line">
-          <strong>{{ 'source' in entry ? entry.title : placeName(entry.diningPlaceId ?? entry.placeId) }}</strong>
-          <span v-if="'source' in entry" class="guide-label">{{entry.meals?.join('/') ?? entry.source.date}}</span>
-          <time v-else>{{ stamp.format(new Date(entry.createdAt)) }}</time>
-        </span>
-        <span class="post-excerpt">{{ 'source' in entry ? tab==='dining' ? entry.content : placeName(entry.placeId) : entry.content || '查看图片留言' }}</span>
+      <article v-for="entry in items" :key="entry.id" class="post-card" :class="{food:entry.category === 'dining'}">
+        <component :is="'button'" type="button" class="post-open" :data-post-id="entry.id"
+          :data-my-post-id="tab==='mine' ? entry.id : undefined" aria-haspopup="dialog" @click="emit('post',entry)">
+          <span class="post-line">
+            <strong>{{ entry.title || placeName(entry.diningPlaceId ?? entry.placeId) }}</strong>
+            <time>{{ stamp.format(new Date(entry.createdAt)) }}</time>
+          </span>
+          <span class="post-excerpt">{{ entry.content || '查看图片留言' }}</span>
+          <component v-if="entry.imageUrl" :is="'img'" loading="lazy" class="post-thumb" :src="entry.imageUrl" alt="" />
+          <span v-else class="arrow" aria-hidden="true">›</span>
+        </component>
         <span class="post-foot">
-          <template v-if="'source' in entry">{{ entry.source.label }}</template>
-          <template v-else>
-            <b v-if="entry.recommendation==='nearby'">附近<template v-if="entry.distance !== undefined"> · 约 {{entry.distance}} 米</template></b>
-            <b v-else-if="entry.recommendation==='recent'">最新分享</b>
-            <b v-else-if="entry.recommendation==='popular'">今日热门</b>
-            <b v-else-if="entry.sentiment" :class="entry.sentiment">{{entry.sentiment==='positive'?'好评':'差评'}}</b>
-            <template v-else>日常分享</template> · {{ entry.likes }} 赞{{ entry.imageUrl ? ' · 含图片' : '' }}{{entry.bookmarked?' · 已收藏':''}}
-          </template>
+          <b v-if="entry.recommendation==='nearby'">附近<template v-if="entry.distance !== undefined"> · 约 {{entry.distance}} 米</template></b>
+          <b v-else-if="entry.recommendation==='recent'">最新分享</b>
+          <b v-else-if="entry.recommendation==='popular'">今日热门</b>
+          <b v-else-if="entry.sentiment" :class="entry.sentiment">{{entry.sentiment==='positive'?'好评':'差评'}}</b>
+          <template v-else>日常分享</template>{{ entry.title ? ' · '+placeName(entry.diningPlaceId ?? entry.placeId) : '' }}{{entry.bookmarked?' · 已收藏':''}}
         </span>
-        <component v-if="entry.imageUrl" :is="'img'" loading="lazy" class="post-thumb" :src="entry.imageUrl" alt="" />
-        <span v-else class="arrow" aria-hidden="true">›</span>
-      </component>
+        <EntryLike :entry="entry" :username="username" :available="available" :busy="busy"
+          @like="emit('like',$event)" @login="emit('login')" />
+      </article>
     </div>
   </SocialWindow>
 
-  <SocialWindow ref="composer" title="写留言" code="NEW POST" class="composer-window" @close="gps.finishPost()">
+  <SocialWindow ref="composer" title="写留言" code="NEW POST" class="composer-window">
       <component :is="'fieldset'" class="social-card composer">
         <div v-if="!available || error" class="social-offline" role="status">
           <span class="social-offline-text">{{ error || '正在连接留言服务…' }}{{ draft || image ? ' 草稿已保留。' : '' }}</span>
@@ -281,9 +276,8 @@ defineExpose({ open, close })
           :disabled="busy" placeholder="分享一件校园小事，或推荐一道你爱吃的菜…" />
         <div id="social-address" class="post-location" role="status">
           <i aria-hidden="true"></i>
-          <span>{{ mapError || address?.name || gpsMessage }}</span>
+          <span>{{ mapError || address?.name || (gpsStatus==='idle' ? '请在个人中心开启定位' : gpsMessage) }}</span>
           <component v-if="mapError" :is="'button'" class="social-btn" type="button" @click="emit('retry')">重试</component>
-          <component v-else-if="!address && gpsStatus!=='locating'" :is="'button'" class="social-btn" type="button" @click="gps.locateForPost()">重新定位</component>
         </div>
         <div class="photo-row">
           <SocialPhoto v-if="preview" :src="preview" alt="待发布的图片" />
@@ -345,19 +339,21 @@ defineExpose({ open, close })
 .social-hint.warn{color:#a3281d;font-weight:600}
 .social-success{margin:0;padding:5px 8px;border:1px solid #7fa05a;border-left:4px solid #3f7a2f;border-radius:2px;background:#eef9df;color:#1f4722;font-size:12px;font-weight:600}
 .post-list{padding:6px;max-height:52dvh;overflow:auto;overscroll-behavior:contain;background:#f8fbff;border:1px inset #adc0d3;scrollbar-color:#92a7c4 #edf4fc}
-.post-card{display:grid;width:100%;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;text-align:left;background:white;cursor:pointer;border:1px solid #b2c6dc;border-left:4px solid #b14d99;box-shadow:0 1px 2px #122c5014;padding:10px 12px;color:#233d5d;font:13px/1.45 Tahoma,'Microsoft YaHei',sans-serif}
-.post-card.food{border-left-color:#d98b21}.post-card+.post-card{margin-top:6px}.post-card:hover,.post-card:focus-visible{background:#edf5ff;border-color:#407bc3}
-.post-line{display:flex;align-items:center;gap:6px}.post-line strong,.post-excerpt,.post-foot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.post-line strong{color:#143f7c;font-size:14px}.post-line time,.guide-label{margin-left:auto;color:#516783;flex:none;font-size:11px}.guide-label{color:#935207}
-.post-foot{font-size:11px;color:#566d87}.post-thumb,.arrow{grid-column:2;grid-row:1 / 4;align-self:center}.post-thumb{width:58px;height:58px;object-fit:cover;border:1px solid #8ca2bc}.arrow{font:24px Tahoma;color:#55769f}
+.post-card{display:grid;position:relative;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;background:white;border:1px solid #b2c6dc;border-left:4px solid #b14d99;box-shadow:0 1px 2px #122c5014;padding:9px 10px;color:#233d5d;font:13px/1.45 Tahoma,'Microsoft YaHei',sans-serif}
+.post-card.food{border-left-color:#d98b21}.post-card+.post-card{margin-top:6px}.post-card:hover,.post-card:focus-within{background:#edf5ff;border-color:#407bc3}
+.post-open{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 9px;text-align:left;font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;align-items:center}
+.post-open::after{content:'';position:absolute;inset:0}
+.post-line{display:flex;align-items:center;gap:6px}.post-line strong,.post-excerpt,.post-foot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.post-line strong{color:#143f7c;font-size:14px}.post-line time{margin-left:auto;color:#516783;flex:none;font-size:11px}
+.post-foot{font-size:11px;color:#566d87}.post-thumb,.arrow{grid-column:2;grid-row:1 / 3;align-self:center}.post-thumb{width:48px;height:48px;object-fit:cover;border:1px solid #8ca2bc}.arrow{font:24px Tahoma;color:#55769f}
 .social-empty{text-align:center;padding:34px 18px;color:#5c748e;font-size:12px}.social-empty strong{color:#244776;font-size:15px}.social-empty p{margin:7px 0 0}
 .dining-filter{padding:10px;display:grid;gap:8px;border:1px solid #a0b8d0;border-bottom:none;background:#fffaf0}
 #venue-search{border:1px inset #93a7bd;padding:7px 9px;font:14px Tahoma,sans-serif;color:#152d48;background:#fff;min-width:0;width:100%;box-sizing:border-box}
-.segments,.nearby-line,.venue-row,.venue-title,.venue-row>span{display:flex;align-items:center;gap:7px}
+.segments,.venue-row,.venue-title,.venue-row>span{display:flex;align-items:center;gap:7px}
 .segments [type=button]{flex:1;min-height:31px;border:1px solid #849ab1;background:var(--metal);color:#355578;font:bold 12px Tahoma,sans-serif;cursor:pointer}
 .segments [aria-pressed=true]{background:linear-gradient(#fff3cc,#ffe3a0);color:#713e00;border:1px inset #c28c4c}
-.venue-title{font-size:15px;color:#603909}.venue-list{gap:0;padding:3px 7px}.venue-row,.nearby-line{justify-content:space-between;padding:11px 6px;border:0;border-bottom:1px solid #cedcec;color:#1b4272;background:white;text-align:left;font:13px Tahoma,sans-serif}
+.venue-title{font-size:15px;color:#603909}.venue-list{gap:0;padding:3px 7px}.venue-row{justify-content:space-between;padding:11px 6px;border:0;border-bottom:1px solid #cedcec;color:#1b4272;background:white;text-align:left;font:13px Tahoma,sans-serif}
 .venue-row{width:100%;cursor:pointer}.venue-row:hover{background:#fef6d8}.venue-row small{flex:none;border:1px solid #efd496;background:#fff4db;font-size:11px;padding:2px 4px;color:#774409}
 .venue-thumb{width:38px;height:38px;object-fit:cover;border:1px solid #a8b7c6;flex:none}.venue-row>span:first-child{min-width:0}.venue-row strong{overflow-wrap:anywhere}
-.post-card:not(.food) .guide-label{color:#516783}
+#review-order{margin-left:auto;flex:none;min-height:34px;padding:3px 6px;border:1px solid #849ab1;background:#fff;color:#3a5270;font:700 13px Tahoma,sans-serif}.venue-title strong{min-width:0;overflow-wrap:anywhere}
 .totals{flex:none;font-size:11px;color:#516884}.post-foot b{color:#365880}.post-foot .negative{color:#a23532}.post-foot .positive{color:#32753b}
 </style>

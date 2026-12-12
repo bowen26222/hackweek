@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { placeLabel, type LabelBox } from '../atlas/pin-layout'
 import type { CampusPost } from '../atlas/social'
 import type { DiningRecommendation } from '../atlas/dining'
-import type { Guide } from '../atlas/dining-guides'
+import SocialWindow from './SocialWindow.vue'
 import type { CampusGPS } from '../atlas/location'
 import type { Bubble, Place, Row } from '../atlas/types'
 import { asset } from '../atlas/sources'
@@ -18,15 +18,36 @@ type Viewer = HTMLElement & {
   queryHotspot(slot: string): { canvasPosition: { x: number; y: number } } | null
   updateHotspot(hotspot: { name: string; position: string }): void
 }
-type MapPost = CampusPost | Guide
-function postPlace(post: MapPost) { return 'source' in post ? post.placeId : post.diningPlaceId ?? post.placeId }
-function saved(post: MapPost) { return 'bookmarked' in post && post.bookmarked }
-const props = defineProps<{ bubbles: Bubble[]; date: string; rows: Row[]; coursePlaceIds: Set<string>; places: Place[]; posts: MapPost[]; dining: DiningRecommendation|null; gps: CampusGPS; liveAvailable: boolean; planPlace:(anchor:Place['anchor'])=>Place }>()
-const emit = defineEmits<{ open: [ids: string[]]; post: [post: MapPost] }>()
+const props = defineProps<{ bubbles: Bubble[]; date: string; rows: Row[]; coursePlaceIds: Set<string>; places: Place[]; posts: CampusPost[]; dining: DiningRecommendation|null; gps: CampusGPS; liveAvailable: boolean; planPlace:(anchor:Place['anchor'])=>Place }>()
+const emit = defineEmits<{ open: [ids: string[]]; post: [post: CampusPost] }>()
+const groups = computed(()=>{
+  const sites = new Map(props.places.map(p=>[p.id,p]))
+  const pins = new Map<string,{place:Place;posts:CampusPost[];first:CampusPost;saved:boolean;compact:boolean}>()
+  for (const post of props.posts) {
+    const place=sites.get(post.diningPlaceId ?? post.placeId)
+    if (!place) continue
+    const group=pins.get(place.id)
+    if (group) {
+      group.posts.push(post)
+      group.saved ||= post.bookmarked
+      group.compact &&= !!post.managed && !post.bookmarked
+    } else pins.set(place.id,{place,posts:[post],first:post,saved:post.bookmarked,compact:!!post.managed && !post.bookmarked})
+  }
+  return pins
+})
+const opened=ref('')
+const groupWindow=computed(()=>groups.value.get(opened.value))
+watch(groupWindow,group=>{if (!group) opened.value=''})
+function openGroup(id:string) {
+  const group=groups.value.get(id)
+  if (!group) return
+  if (group.posts.length===1) emit('post',group.first)
+  else opened.value=id
+}
 const homeTarget = 'auto auto auto', homeOrbit = '18deg 48deg 103%'
 const viewer = ref<Viewer | null>(null)
 const state = ref<'loading' | 'ready' | 'error'>('loading')
-const {status:gpsStatus, point, active:tracking, start, stop, message:gpsMessage} = props.gps
+const {status:gpsStatus, point, active:tracking, message:gpsMessage} = props.gps
 // #ifndef CAMPUS_RELEASE
 const {picking} = props.gps
 // #endif
@@ -120,6 +141,13 @@ function scheduleLabels() {
     if (!v) return
     const used: LabelBox[] = []
     const vw = v.clientWidth, vh = v.clientHeight
+    // Both toolbars float above the scene, including the tabs injected by the atlas.
+    const origin=v.getBoundingClientRect()
+    for (const control of v.parentElement!.querySelectorAll('.camera-tools,.atlas-tabs,.map-caption')) {
+      const box=control.getBoundingClientRect()
+      if (box.width && box.height) used.push({left:box.left-origin.left,top:box.top-origin.top,
+        right:box.right-origin.left,bottom:box.bottom-origin.top})
+    }
     const self = selfPosition.value && v.queryHotspot('hotspot-self')?.canvasPosition
     if (self) used.push({left:self.x-12, right:self.x+12, top:self.y-12, bottom:self.y+12})
     for (const pin of v.querySelectorAll<HTMLButtonElement>('.map-pin')) {
@@ -175,6 +203,7 @@ function visit(event: Event) {
   select.value = ''
 }
 function focus(id: string) {
+  opened.value=''
   const v = viewer.value, p = props.places.find(place => place.id === id)
   if (!p) return
   if (!v?.loaded) { pendingFocus = id; return }
@@ -249,24 +278,29 @@ onMounted(async () => {
         :slot="`hotspot-dining-${dining.place.id}`" :data-position="position(dining.place)"
         :data-dining-place="dining.place.id" class="map-pin dining-pin"
         :aria-label="`${dining.meal}推荐：${dining.place.name}，查看分享`" @click.stop="emit('post', dining.entry)">
-        <span class="pin-meta">{{ dining.meal }}推荐 <b>{{ 'source' in dining.entry ? '攻略' : '同学分享' }}</b></span>
+        <span class="pin-meta">{{ dining.meal }}推荐 <b>分享</b></span>
         <strong>{{ dining.place.name }}</strong>
-        <small>{{ 'source' in dining.entry ? dining.entry.title : dining.entry.content || '查看餐饮图片' }}</small>
+        <small>{{ dining.entry.title || dining.entry.content || '查看餐饮图片' }}</small>
       </component>
       <span v-if="selfPosition" slot="hotspot-self" :data-position="selfPosition"
         class="self-pin" :class="[gpsStatus,{previous:!!gps.lastKnown.value}]" role="img" :aria-label="positionLabel"></span>
       <span v-if="planned" :key="planned.id" :slot="`hotspot-plan-${planned.id}`" :data-position="position(planned)" class="post-dot plan-dot" role="img" aria-label="日程选点"></span>
       <span v-else-if="focusedPoint && !choosing" :key="focusedPoint.id" :slot="`hotspot-focus-${focusedPoint.id}`"
         :data-position="position(focusedPoint)" class="post-dot" role="img" aria-label="地图选点"></span>
-      <component :is="'button'" v-for="post in posts" :key="post.id" type="button"
-        :slot="`hotspot-social-${post.id}`" :data-position="position(places.find(p => p.id === postPlace(post))!)"
-        :data-post-place="postPlace(post)" class="map-pin social-pin" :class="{saved:saved(post)}" :style="{ '--pin-color': saved(post)?'#ab7508':'#c24fa0' }"
-        :aria-label="'source' in post ? `校园摘编：${post.title}` : `校园留言：${post.content || '图片'}，查看详情`"
-        @click.stop="emit('post', post)">
-        <span class="pin-meta">{{ 'source' in post ? '校园摘编' : post.bookmarked ? '我的收藏' : post.imageUrl ? '图片留言' : '留言' }}<b v-if="'likes' in post && post.likes">{{ post.likes }} 赞</b></span>
-        <strong>{{ 'source' in post ? post.title : post.content || '点击查看图片' }}</strong>
+      <component :is="'button'" v-for="[id,group] in groups" :key="id" type="button"
+        :slot="`hotspot-social-${id}`" :data-position="position(group.place)" :data-post-place="id"
+        class="map-pin social-pin" :class="{saved:group.saved,compact:group.compact}" :style="{ '--pin-color': group.saved?'#ab7508':group.first.category==='dining'?'#c47717':'#c24fa0' }"
+        :aria-label="`${group.place.name}，${group.posts.length} 条留言，查看详情`" @click.stop="openGroup(id)">
+        <span class="pin-meta">{{ group.saved ? '我的收藏' : group.first.own ? '我的留言' : group.first.category==='dining' ? '餐饮' : '留言' }}<b v-if="group.posts.length>1">{{ group.posts.length }} 条</b><b v-else-if="group.first.likes">{{ group.first.likes }} 赞</b></span>
+        <strong v-if="!group.compact">{{ group.first.title || group.first.content || '图片留言' }}</strong>
       </component>
     </model-viewer>
+    <SocialWindow v-if="groupWindow" auto-open :title="groupWindow.place.name" code="POSTS" class="place-posts" @close="opened=''">
+      <component v-for="post in groupWindow.posts" :key="post.id" :is="'button'" type="button" class="place-post" :data-place-post="post.id" @click="emit('post',post)">
+        <strong>{{post.title || post.content || '图片留言'}}</strong>
+        <span>{{post.own?'我的留言 · ':post.bookmarked?'已收藏 · ':''}}{{post.likes}} 赞 ›</span>
+      </component>
+    </SocialWindow>
     <div v-if="choosing" class="pick-tip plan-tip">
       <strong>{{planned?.name ?? (state==='ready'?'点击地图选点':'日程选点')}}</strong>
       <component :is="'button'" id="pick-confirm" class="service-button" type="button" :disabled="!planned" @click="confirmPlan">确定</component>
@@ -298,16 +332,7 @@ onMounted(async () => {
         aria-haspopup="dialog" @click="emit('post', dining.entry)">
         <b>{{ dining.meal }}推荐</b><span>{{ dining.place.name }}</span><small>查看分享</small>
       </component>
-      <div class="gps-tools" :data-location-state="gpsStatus">
-        <component :is="'button'" type="button" class="service-button gps-toggle"
-          :aria-pressed="tracking" aria-describedby="gps-status" @click="tracking ? stop() : start()">
-          <i aria-hidden="true"></i>{{ tracking ? '关闭定位' : gpsStatus==='timeout' ? '重新定位' : '开启我的位置' }}
-        </component>
-        <span id="gps-status" role="status">{{ gpsMessage }}</span>
-        <component :is="'button'" v-if="selfPosition" type="button" class="service-button"
-          :disabled="state !== 'ready'" @click="centerSelf">{{ gps.lastKnown.value ? '查看上次位置' : '定位到我' }}</component>
-        <component :is="'button'" v-if="gpsStatus==='coarse' && !gps.approximate.value" type="button" class="service-button" @click="start">重新定位</component>
-      </div>
+      <span v-if="tracking" :data-location-state="gpsStatus" role="status">{{ gpsMessage }}</span>
     </div>
   </div>
 </template>
@@ -316,19 +341,17 @@ onMounted(async () => {
 .map-surface{position:relative;isolation:isolate;overflow:hidden;color:#102646;background:linear-gradient(90deg,#174db714 1px,transparent 1px) 0 0/32px 32px,linear-gradient(0deg,#174db714 1px,transparent 1px) 0 0/32px 32px,radial-gradient(ellipse at 50% 42%,#eef7fd 0%,#d6e7f4 62%,#bfd5e8 100%);box-shadow:inset 1px 1px 0 #7a93b4,inset -1px -1px 0 #f4f9fd}
 .map-surface{display:grid;grid-template-rows:minmax(0,1fr) auto}
 .map-viewport{position:relative;overflow:hidden;min-height:0;min-width:0}
-.map-services,.gps-tools,.service-button{display:flex;align-items:center}
+.map-services,.service-button{display:flex;align-items:center}
 .map-services{flex-wrap:wrap;gap:4px 12px;padding:4px 6px;border-top:1px solid #788fa8;background:linear-gradient(#ebf3fb,#cbdbe8);box-shadow:inset 0 1px #fff;font-size:11px}
-.gps-tools{flex-wrap:wrap;gap:4px 7px}
 .service-button{gap:6px;min-height:32px;padding:3px 7px;cursor:pointer;background:linear-gradient(#f6faff,#d7e3ef);border:1px solid;border-color:#fff #6a819b #657d95 #fff;box-shadow:0 0 0 1px #9baec2;color:#173456;font-family:inherit;font-size:12px;font-weight:700;line-height:1.2}
 .service-button:disabled{cursor:default;color:#596d7e}.service-button:focus-visible{outline:2px solid #174db7;outline-offset:1px}
 .dining-action b{color:#75420a;background:#ffedbc;padding:2px 4px;border:1px solid #ccb47a}.dining-action small{color:#4d6176;font-weight:400}
 .dining-action{max-width:100%}.dining-action span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dining-action small,.dining-action b{flex:none}
-.gps-toggle i,.self-pin{border-radius:50%;background:#2888ef}.gps-toggle i{width:9px;height:9px;border:1px solid #154a84}.gps-toggle[aria-pressed="true"]{background:#dbeafd;color:#173f85}
-.self-pin{display:block;width:15px;height:15px;border:2px solid #fff;box-shadow:0 0 0 1px #123e6c,0 0 0 6px #2788ed55;pointer-events:none}
+.self-pin{display:block;width:15px;height:15px;border-radius:50%;background:#2888ef;border:2px solid #fff;box-shadow:0 0 0 1px #123e6c,0 0 0 6px #2788ed55;pointer-events:none}
 .self-pin.coarse{width:32px;height:32px;background:#2888ef44;border:2px dashed #0753a6;box-shadow:0 0 0 2px #ffffffbf}
 .self-pin.previous{background:#60718433;border-color:#475669}
 /* #ifndef CAMPUS_RELEASE */
-.self-pin.virtual,[data-location-state=virtual] .gps-toggle i{background:#e77d11}.self-pin.virtual{box-shadow:0 0 0 1px #6f3203,0 0 0 6px #ffae3066}
+.self-pin.virtual{background:#e77d11;box-shadow:0 0 0 1px #6f3203,0 0 0 6px #ffae3066}
 /* #endif */
 .post-dot{display:block;width:24px;height:24px;border-radius:50%;border:3px solid #be298e;box-shadow:0 0 0 2px white,inset 0 0 0 1px white;pointer-events:none}
 .pick-tip{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);padding:3px 4px 3px 10px;display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:13px;color:#542e00;background:#fff4cf;border:1px solid #9f6116;box-shadow:2px 3px 3px #11244155}
@@ -355,6 +378,8 @@ model-viewer{display:block;position:absolute;inset:0;width:100%;height:100%;--pr
 .map-caption{position:absolute;bottom:6px;left:8px;pointer-events:none;font:10px/1.35 system-ui,sans-serif;color:#102646;background:#d6deeaeb;border:1px solid;border-color:#7c91b0 #f6faff #f6faff #7c91b0;border-radius:2px;padding:2px 6px;box-shadow:0 1px 2px #10264624}
 .map-pin:focus-visible,.camera-tools button:focus-visible,.map-message a:focus-visible{outline:2px solid #174db7;outline-offset:2px;box-shadow:0 0 0 4px #b8f55a}
 @media(max-width:650px){.map-pin{max-width:110px;padding:4px 6px}.map-pin strong{font-size:11.5px}.camera-tools{right:6px;top:8px;gap:2px;padding:2px}.camera-tools button{min-width:32px;min-height:32px;padding:4px 7px;font-size:12px}.map-caption{left:6px;bottom:5px}}
+.map-pin.compact{padding:4px 6px;min-height:25px}.compact .pin-meta{border:0;padding:0;margin:0;font-size:11px}
+.place-post{cursor:pointer;display:flex;align-items:center;gap:8px;margin-top:6px;padding:12px 10px;width:100%;border:1px solid #a9b8d0;background:#fff;font:13px/1.5 Tahoma,sans-serif;text-align:left;color:#143f7c}.place-post strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.place-post span{margin-left:auto;flex:none}.place-post:hover{background:#e4efff}
 .map-pin.saved{background:linear-gradient(#fffdf0,#fff0b9)}.saved .pin-meta{color:#784f07}
 .choosing .map-pin,.choosing :deep(.atlas-inspector){display:none}.choosing model-viewer{cursor:crosshair}
 .plan-tip{max-width:94%;z-index:5;background:#edf6ff;color:#173c74;border-color:#315f94;box-shadow:0 3px 12px #16325160}.plan-tip strong{overflow:hidden;text-overflow:ellipsis}.plan-tip .service-button{flex:none}

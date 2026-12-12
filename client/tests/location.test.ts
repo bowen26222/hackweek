@@ -1,4 +1,4 @@
-import test from 'node:test'
+import test, { type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { effectScope } from 'vue'
 import { useCampusLocation } from '../src/atlas/location.ts'
@@ -47,6 +47,127 @@ function mockBrowser(api: MockGeolocation | null, secure = true) {
     else Reflect.deleteProperty(globalThis, 'isSecureContext')
   }
 }
+
+function permissionEnvironment(t:TestContext, state:PermissionState) {
+  const permission=Object.assign(new EventTarget(),{state})
+  const doc=Object.assign(new EventTarget(),{hidden:false})
+  const store=new Map<string,string>()
+  const storage={getItem:(key:string)=>store.get(key),setItem:(key:string,value:string)=>store.set(key,value),removeItem:(key:string)=>store.delete(key)}
+  function install(name:string,value:unknown) {
+    const original=Object.getOwnPropertyDescriptor(globalThis,name)
+    Object.defineProperty(globalThis,name,{configurable:true,value})
+    t.after(()=>{if (original) Object.defineProperty(globalThis,name,original);else Reflect.deleteProperty(globalThis,name)})
+  }
+  install('localStorage',storage)
+  install('document',doc)
+  Object.assign(navigator,{permissions:{query:async()=>permission}})
+  return {permission,doc,install}
+}
+
+const settle=async()=>{await Promise.resolve();await Promise.resolve()}
+
+test('only an enabled switch and a current grant can resume tracking after reopening',async t=>{
+  const api=new MockGeolocation(), restore=mockBrowser(api)
+  const {permission,doc}=permissionEnvironment(t,'granted')
+  let scope=effectScope()
+  t.after(()=>{scope.stop();restore()})
+  const reopen=async()=>{
+    scope.stop()
+    scope=effectScope()
+    const gps=scope.run(()=>useCampusLocation())!
+    await settle()
+    return gps
+  }
+  const first=await reopen()
+  assert.equal(api.records.length,0)
+  first.start()
+  await settle()
+  api.emit(0,CAMPUS_ORIGIN.lon,CAMPUS_ORIGIN.lat)
+  const second=await reopen()
+  assert.equal(api.records.length,2)
+  assert.equal(second.active.value,true)
+  assert.equal(second.point.value,null)
+  doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'))
+  assert.deepEqual(api.cleared,[0,1])
+  doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'))
+  await settle()
+  assert.equal(api.records.length,3)
+  second.stop()
+  assert.equal((await reopen()).active.value,false)
+  assert.equal(api.records.length,3)
+  for (const state of ['prompt','denied'] as const) {
+    const current=await reopen()
+    current.start()
+    await settle()
+    scope.stop()
+    permission.state=state
+    const before:number=api.records.length
+    assert.equal((await reopen()).active.value,false)
+    assert.equal(api.records.length,before)
+    permission.state='granted'
+    assert.equal((await reopen()).active.value,false)
+  }
+})
+
+test('permission prompt, revocation and a late permission query cannot start a second position request',async t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date'],now:100_000})
+  const api=new MockGeolocation(), restore=mockBrowser(api), scope=effectScope()
+  const {permission,doc}=permissionEnvironment(t,'prompt')
+  t.after(()=>{scope.stop();restore()})
+  const gps=scope.run(()=>useCampusLocation())!
+  gps.start()
+  await settle()
+  t.mock.timers.tick(5000)
+  assert.equal(api.requests.length,0)
+  permission.state='granted';permission.dispatchEvent(new Event('change'))
+  t.mock.timers.tick(20000)
+  assert.equal(gps.active.value,true)
+  api.emit(0,CAMPUS_ORIGIN.lon,CAMPUS_ORIGIN.lat)
+  assert.ok(gps.point.value)
+  doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'))
+  doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'))
+  gps.stop()
+  await settle()
+  assert.equal(api.records.length,1)
+  gps.start()
+  await settle()
+  api.emit(1,CAMPUS_ORIGIN.lon,CAMPUS_ORIGIN.lat)
+  permission.state='denied';permission.dispatchEvent(new Event('change'))
+  assert.equal(gps.active.value,false)
+  assert.equal(gps.point.value,null)
+  assert.equal(gps.status.value,'denied')
+  assert.deepEqual(api.cleared,[0,1])
+})
+
+test('Android uses the OS grant, not a WebView site decision, and never restores an expired one-time grant',async t=>{
+  const api=new MockGeolocation(), restore=mockBrowser(api)
+  const {install}=permissionEnvironment(t,'prompt')
+  let granted=true
+  install('CampusLocationAccess',{granted:()=>granted})
+  let scope=effectScope()
+  t.after(()=>{scope.stop();restore()})
+  scope.run(()=>useCampusLocation())!.start()
+  scope.stop()
+  scope=effectScope()
+  const next=scope.run(()=>useCampusLocation())!
+  await settle()
+  assert.equal(next.active.value,true)
+  scope.stop()
+  granted=false
+  scope=effectScope()
+  const expired=scope.run(()=>useCampusLocation())!
+  await settle()
+  assert.equal(expired.active.value,false)
+  assert.equal(api.records.length,2)
+  expired.start()
+  api.fail(2,1)
+  assert.equal(expired.status.value,'denied')
+  scope.stop()
+  scope=effectScope()
+  scope.run(()=>useCampusLocation())
+  await settle()
+  assert.equal(api.records.length,3)
+})
 
 test('watching is opt-in, updates position and accuracy, clears outside points and stops', t => {
   const api = new MockGeolocation()
@@ -125,32 +246,13 @@ test('virtual mode replaces the device watch, ignores stale callbacks and restor
   gps.simulate(92,23)
   assert.deepEqual(api.cleared,[0])
   api.emit(0,CAMPUS_ORIGIN.lon,CAMPUS_ORIGIN.lat)
-  gps.locateForPost();gps.finishPost()
   assert.equal(gps.status.value,'virtual')
   assert.equal(gps.point.value?.[0],92)
   gps.start()
   assert.equal(gps.point.value,null)
   api.emit(1,CAMPUS_ORIGIN.lon,CAMPUS_ORIGIN.lat)
   assert.equal(gps.status.value,'inside')
-  gps.locateForPost();gps.finishPost()
   assert.equal(gps.active.value,true)
-})
-
-test('a temporary post watch stops on close and never reuses the old draft location',t=>{
-  const api=new MockGeolocation(), restore=mockBrowser(api), scope=effectScope()
-  const gps=scope.run(()=>useCampusLocation())!
-  t.after(()=>{scope.stop();restore()})
-  gps.locateForPost()
-  api.emit(0,CAMPUS_ORIGIN.lon,CAMPUS_ORIGIN.lat)
-  gps.finishPost()
-  assert.equal(gps.point.value,null)
-  assert.deepEqual(api.cleared,[0])
-  gps.locateForPost()
-  api.fail(1,1)
-  assert.equal(gps.status.value,'denied')
-  assert.equal(gps.point.value,null)
-  gps.simulate(2000,-6000)
-  assert.equal(gps.point.value,null)
 })
 
 test('transient errors preserve fresh fixes; denial clears every position and permits recovery', t => {
@@ -278,8 +380,6 @@ test('fresh coarse fixes never acquire-timeout; transient errors retain the appr
   assert.equal(gps.active.value,true)
   assert.equal(gps.message.value,'校内附近 · 精度约 100 米')
   assert.deepEqual(api.cleared,[])
-  gps.locateForPost()
-  gps.finishPost()
   assert.equal(api.records.length,1)
   assert.equal(gps.active.value,true)
   for (const code of [2,3]) {
@@ -394,12 +494,12 @@ test('precise fixes recover after transient timeouts and cancel pending acquisit
   assert.ok(gps.point.value)
 })
 
-test('no-callback deadlines end temporary watches and cancelled timers cannot alter virtual or closed states', t => {
+test('no-callback deadlines end unconfirmed watches and cancelled timers cannot alter virtual or closed states', t => {
   t.mock.timers.enable({ apis:['setTimeout','Date'], now:100_000 })
   const api = new MockGeolocation(), restore = mockBrowser(api), scope = effectScope()
   const gps = scope.run(() => useCampusLocation())!
   t.after(() => { scope.stop(); restore() })
-  gps.locateForPost()
+  gps.start()
   t.mock.timers.tick(19_999)
   assert.equal(gps.status.value,'locating')
   assert.equal(gps.active.value,true)
@@ -413,10 +513,10 @@ test('no-callback deadlines end temporary watches and cancelled timers cannot al
   api.emit(0,CAMPUS_ORIGIN.lon,CAMPUS_ORIGIN.lat,5)
   assert.equal(gps.status.value,'timeout')
   assert.equal(gps.point.value,null)
-  gps.locateForPost()
+  gps.start()
   assert.equal(api.records.length,2)
   t.mock.timers.tick(5_000)
-  gps.finishPost()
+  gps.stop()
   assert.equal(gps.status.value,'idle')
   assert.deepEqual(api.cleared,[0,1])
   t.mock.timers.tick(50_000)
@@ -435,13 +535,15 @@ test('no-callback deadlines end temporary watches and cancelled timers cannot al
   assert.equal(api.records.length,3)
 })
 
-test('stationary timestamp does not turn a 90 m fix into a timeout or a public address', t => {
+test('stationary timestamp does not turn a 90 m fix into a timeout or a public address', async t => {
   t.mock.timers.enable({apis:['setTimeout','Date'],now:100_000})
   const api = new MockGeolocation(), restore = mockBrowser(api), scope = effectScope()
   const gps = scope.run(()=>useCampusLocation())!
   t.after(()=>{scope.stop();restore()})
   const {lon:longitude,lat:latitude}=CAMPUS_ORIGIN
+  permissionEnvironment(t,'granted')
   gps.start()
+  await settle()
   api.emit(0,longitude,latitude,90,100_000)
   t.mock.timers.tick(7_000)
   api.requests[0].success({coords:{longitude,latitude,accuracy:90},timestamp:100_000} as GeolocationPosition)
@@ -464,13 +566,15 @@ test('stationary timestamp does not turn a 90 m fix into a timeout or a public a
   assert.equal(gps.active.value,false)
 })
 
-test('stationary browser can improve a coarse watch via a fresh one-shot fix without restarting', t => {
+test('stationary browser can improve a coarse watch via a fresh one-shot fix without restarting', async t => {
   t.mock.timers.enable({ apis:['setTimeout','Date'], now:100_000 })
   const api = new MockGeolocation(), restore = mockBrowser(api), scope = effectScope()
   const gps = scope.run(()=>useCampusLocation())!
   t.after(()=>{scope.stop();restore()})
   const {lon:longitude,lat:latitude}=CAMPUS_ORIGIN
+  permissionEnvironment(t,'granted')
   gps.start()
+  await settle()
   t.mock.timers.tick(4_000)
   assert.equal(api.requests[0].options.enableHighAccuracy,false)
   const fix = (accuracy:number) => ({coords:{longitude,latitude,accuracy},timestamp:Date.now()} as GeolocationPosition)

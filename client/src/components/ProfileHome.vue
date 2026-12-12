@@ -10,7 +10,7 @@ const emit = defineEmits<{
   login:[]; logout:[]; import:[]; local:[]; mine:[]; liked:[]; timeline:[]; center:[]; retry:[]; refresh:[]
   toggleCourses:[]; toggleDining:[]; togglePosts:[]; add:[]; events:[]; bookmarks:[]
 }>()
-const {active,point,message} = props.gps
+const {active,point,approximate,lastKnown,message} = props.gps
 const confirmClear = ref(false)
 function clear() {
   if (!confirmClear.value) { confirmClear.value=true;return }
@@ -71,7 +71,7 @@ function clear() {
     <section>
       <div class="row">
         <div class="text"><strong>我的位置</strong><small role="status">{{message}}</small></div>
-        <component v-if="point" :is="'button'" type="button" @click="emit('center')">定位到我</component>
+        <component v-if="point || approximate || lastKnown" :is="'button'" type="button" @click="emit('center')">{{lastKnown?'查看上次位置':'定位到我'}}</component>
         <component :is="'button'" type="button" id="profile-location" :aria-pressed="active" @click="active?gps.stop():gps.start()">{{active?'关闭定位':'开启定位'}}</component>
       </div>
       <div class="switches" role="group" aria-label="地图显示">

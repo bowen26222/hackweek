@@ -43,10 +43,3 @@ export const diningGuides: DiningGuide[] = [
   { id: 'guide-yuyuan', placeId: 'yuyuan', meals: ['午餐', '晚餐'], title: '铁板饭选黑椒还是香辣？',
     content: '在集贸附近想吃铁板饭，可以去喻园看看黑椒肥牛和香辣五花肉。喜欢拿卤汁拌饭的话，攻略还推荐了牛肚饭。', source: student },
 ]
-
-export const guidesByPlace = new Map<string, DiningGuide[]>()
-for (const guide of diningGuides) {
-  const menu = guidesByPlace.get(guide.placeId)
-  if (menu) menu.push(guide)
-  else guidesByPlace.set(guide.placeId, [guide])
-}

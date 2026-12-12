@@ -349,9 +349,9 @@ test('upgrading password accounts invalidates old sessions without assigning the
   const server = await runningServer(t,site,{now:()=>INITIAL_TIME})
   assert.equal((await server.browser(`campus_social_login=${token}`).post('track','旧会话')).status,401)
   const member = await server.member('Local')
-  const feed = (await member.feed()).json()
+  const feed = (await member.feed('?nearby=1')).json()
   assert.deepEqual(feed.mine,[])
-  assert.equal(feed.posts[0].content,'旧留言')
+  assert.equal(feed.nearby[0].content,'旧留言')
 })
 
 test('schedule consent is session-specific, cannot change accounts and never uses the host schedule',async t=>{
@@ -531,9 +531,9 @@ test('upgrade separates anonymous history from new accounts and invalidates exis
   db.close()
   const server = await runningServer(t,site,{ now:()=>INITIAL_TIME })
   const member = await server.member('新账号')
-  const feed = (await member.feed()).json()
+  const feed = (await member.feed('?nearby=1')).json()
   assert.deepEqual(feed.mine,[])
-  assert.equal(feed.posts[0].content,'原有留言')
+  assert.equal(feed.nearby[0].content,'原有留言')
   assert.equal((await member.post('track','新留言')).status,201)
   assert.equal((await member.feed()).json().mine[0].content,'新留言')
 })
@@ -552,9 +552,9 @@ test('the server snaps to a nearby wall, otherwise shares only a fixed grid poin
   assert.equal(open.placeId,'point:70:-10')
   assert.equal(open.virtual,true)
   const peer=await server.member()
-  const feed=await peer.feed()
+  const feed=await peer.feed('?nearby=1')
   assert.doesNotMatch(feed.text,/70\\.72|9\\.82/)
-  assert.deepEqual(feed.json().posts.find(p=>p.id===open.id),{...open,own:false})
+  assert.deepEqual(feed.json().nearby.find(p=>p.id===open.id),{...open,own:false})
   const liked=(await peer.like(open.id,true)).json().post
   assert.equal(liked.placeId,open.placeId)
   assert.equal(liked.virtual,true)
@@ -563,7 +563,7 @@ test('the server snaps to a nearby wall, otherwise shares only a fixed grid poin
 test('release packages reject virtual JSON and photo posts and isolate default storage', async t => {
   const directory = await mkdtemp(path.join(fileURLToPath(new URL('.', import.meta.url)), '.campus-release-'))
   t.after(() => rm(directory, { recursive: true, force: true }))
-  await Promise.all(['serve.mjs', 'social.mjs', 'bingyan-login.mjs', 'personal-event.ts', 'post-location.ts'].map(file =>
+  await Promise.all(['serve.mjs', 'social.mjs', 'moderation.mjs', 'bingyan-login.mjs', 'personal-event.ts', 'post-location.ts'].map(file =>
     copyFile(new URL(`../server/${file}`, import.meta.url), path.join(directory, file))))
   await writeFile(path.join(directory, 'package.json'), JSON.stringify({ type: 'module', campusRelease: true }))
   const release = await import(pathToFileURL(path.join(directory, 'serve.mjs')))
@@ -623,8 +623,9 @@ test('two browsers share posts while ignoring identity and counter spoofing', as
   assert.doesNotMatch(created.text, /authorId|token_hash|author_id/)
   assert.equal(created.headers['set-cookie'], undefined)
 
-  const bobFeed = await bob.feed()
-  assert.deepEqual(bobFeed.json().posts.map((post) => post.id), [alicePost.id])
+  const bobFeed = await bob.feed('?nearby=1')
+  assert.deepEqual(bobFeed.json().posts,[])
+  assert.deepEqual(bobFeed.json().nearby.map((post) => post.id), [alicePost.id])
   assert.deepEqual(bobFeed.json().mine, [])
   const aliceFeed = await alice.feed()
   assert.deepEqual(aliceFeed.json().posts, [])
@@ -640,8 +641,8 @@ test('two browsers share posts while ignoring identity and counter spoofing', as
   assert.deepEqual(aliceNext.posts, [])
   assert.deepEqual(aliceNext.dining.map(post => post.id), [bobPost.id])
   assert.deepEqual(aliceNext.mine.map((post) => post.id), [alicePost.id])
-  const bobNext = (await bob.feed()).json()
-  assert.deepEqual(bobNext.posts.map((post) => post.id), [alicePost.id])
+  const bobNext = (await bob.feed('?nearby=1')).json()
+  assert.deepEqual(bobNext.nearby.map((post) => post.id), [alicePost.id])
   assert.deepEqual(bobNext.mine.map((post) => post.id), [bobPost.id])
 })
 
@@ -678,8 +679,8 @@ test('meal shares are classified by venue and text, isolated from general recomm
   assert.equal(outside.category,'dining')
   assert.equal(outside.diningPlaceId,'restaurant')
   assert.deepEqual((await alice.feed()).json().dining,[])
-  const feed = (await bob.feed()).json()
-  assert.deepEqual(feed.posts.map(p => p.id),[lost.id])
+  const feed = (await bob.feed('?nearby=1')).json()
+  assert.deepEqual(feed.nearby.map(p => p.id),[lost.id])
   assert.deepEqual(feed.dining.map(p => p.id),[outside.id,review.id])
   assert.deepEqual((await bob.request(feed.dining[0].imageUrl)).buffer,picture)
   const liked = (await bob.like(review.id,true)).json().post
@@ -729,8 +730,8 @@ test('one photo survives restart, can be viewed and liked by another user and ex
   await server.close()
   server = await runningServer(t, site, { now: () => now })
   const bob = await server.member('Bob')
-  const recommended = await bob.feed()
-  assert.equal(recommended.json().posts[0].imageUrl, imageUrl)
+  const recommended = await bob.feed('?nearby=1')
+  assert.equal(recommended.json().nearby[0].imageUrl, imageUrl)
   assert.doesNotMatch(recommended.text, /private.jpg|base64/)
   const image = await bob.request(imageUrl)
   assert.equal(image.headers['content-type'], 'image/jpeg')
@@ -759,7 +760,7 @@ test('duplicate, oversized or invalid uploads cannot publish a partial post', as
   assert.equal(uploaded.json().post.content, '早上\n见')
 })
 
-test('one daily top-five pick plus the three nearest distinct posts, with Beijing rollover', async (t) => {
+test('three most liked posts today plus up to three distinct local draws, with Beijing rollover', async (t) => {
   const site = await fixture(t, ['place-a', 'place-b', 'place-c', 'place-d', 'place-e'])
   let now = INITIAL_TIME
   const server = await runningServer(t, site, { now: () => now })
@@ -783,21 +784,23 @@ test('one daily top-five pick plus the three nearest distinct posts, with Beijin
   assert.equal((await carol.like(a.id, true)).status, 200)
   assert.equal((await bob.like(c.id, true)).status, 200)
 
+  assert.equal((await dan.like(c.id,true)).status,200)
+  assert.equal((await viewer.like(a.id,true)).status,200)
+  assert.equal((await bob.like(duplicatePlace.id,true)).status,200)
+  assert.equal((await alice.like(d.id,true)).status,200)
   const {posts,nearby} = (await viewer.feed('?nearby=1')).json()
-  assert.deepEqual(posts.map(post=>post.id),[a.id,c.id,d.id,duplicatePlace.id,duplicateAuthor.id])
+  assert.deepEqual(posts.map(p=>p.id),[a.id,c.id,d.id])
   const sites=new Map(Object.entries(anchors).map(([id,x])=>[id,{anchor:[x,50,0]}]))
-  const pick=createFeedPicker(()=>0)
+  const pick=createFeedPicker(()=>.45)
   const unlocated=pick(posts,nearby,sites,null)
-  assert.deepEqual(unlocated.map(p=>p.id),[a.id,d.id,duplicatePlace.id,duplicateAuthor.id])
-  assert.deepEqual(unlocated.map(p=>p.recommendation),['popular','recent','recent','recent'])
+  assert.deepEqual(unlocated.map(p=>p.id),[a.id,c.id,d.id,duplicatePlace.id,duplicateAuthor.id,b.id])
+  assert.deepEqual(unlocated.map(p=>p.recommendation),['popular','popular','popular','recent','recent','recent'])
   const east=pick(posts,nearby,sites,[405,0,0])
-  assert.deepEqual(east.map(p=>p.id),[a.id,duplicatePlace.id,b.id,c.id])
-  assert.deepEqual(east.slice(1).map(p=>p.distance),[5,95,195])
+  assert.deepEqual(east.map(p=>p.id),[a.id,c.id,d.id,duplicatePlace.id,b.id,duplicateAuthor.id])
+  assert.deepEqual(east.slice(3).map(p=>p.distance),[5,95,295])
   const coarse=pick(posts,nearby,sites,[405,0,0],true)
   assert.deepEqual(coarse.map(p=>p.id),east.map(p=>p.id))
   assert.ok(coarse.every(p=>p.distance===undefined))
-  assert.deepEqual(pick(posts,nearby,sites,[795,0,0]).map(p=>p.id),[a.id,d.id,duplicateAuthor.id,c.id])
-  assert.equal(createFeedPicker(()=>.999)(posts,nearby,sites,null)[0].id,duplicateAuthor.id)
   assert.deepEqual((await viewer.feed()).json().nearby,[])
   now = Date.parse('2026-12-12T16:00:00Z')
   assert.deepEqual((await viewer.feed()).json().posts,[])
@@ -892,6 +895,84 @@ test('venue reviews retain positive and negative comments, match explicit destin
   assert.ok(directory.dining.every(p=>p.sentiment==='positive'))
   assert.deepEqual((await guest.feed('?venue=restaurant')).json().reviews.map(p=>p.content),['校外餐厅真不错'])
   assert.deepEqual((await guest.feed('?venue=east9')).json().reviews,[])
+})
+
+test('migrated posts share the like, image, bookmark and venue APIs and never reset on restart',async t=>{
+  const site=await fixture(t)
+  let server=await runningServer(t,site,{now:()=>INITIAL_TIME})
+  await server.member('同名',undefined,'reader-a')
+  await server.close()
+  const database=path.join(site.socialDir,'campus-social.sqlite')
+  const old=new DatabaseSync(database)
+  old.exec(`CREATE TABLE guide_likes(guide_id TEXT,user_id INTEGER,created_at TEXT);
+    INSERT INTO guide_likes SELECT 'guide-campus',id,'2026-12-12T10:00:00.000Z' FROM social_accounts WHERE username='同名'`)
+  old.close()
+  const id='guide-campus',dish='guide-meal'
+  await writeFile(path.join(site.root,'post-seeds.json'),JSON.stringify([
+    {id,placeId:'east9',title:'银杏',content:'落叶了',date:'2024-12-10',credit:'摄影同学'},
+    {id:dish,placeId:'canteen',title:'热干面',content:'好吃',credit:'投稿',meals:['早餐'],date:'2024-12-12'},
+  ]))
+  server=await runningServer(t,site,{now:()=>INITIAL_TIME})
+  const guest=server.browser(),a=await server.member('同名',undefined,'reader-a'),b=await server.member('同名',undefined,'reader-b')
+  assert.equal((await guest.like(id,true)).status,401)
+  assert.equal((await a.like('guide-unknown',true)).status,404)
+  assert.deepEqual((await a.feed()).json().liked.map(p=>p.id),[id])
+  assert.equal((await a.like(id,true)).json().post.likes,1)
+  assert.equal((await a.bookmark(id,true)).json().post.bookmarked,true)
+  assert.equal((await a.like(dish,true)).json().post.likes,1)
+  assert.equal((await b.like(id,true)).json().post.likes,2)
+  const publicFeed=(await guest.feed('?nearby=1&venue=canteen')).json()
+  assert.deepEqual(publicFeed.managed.map(p=>p.id),[dish,id])
+  assert.ok(publicFeed.managed.every(p=>!p.liked && !p.archived && !p.bookmarked && !p.own && !p.source))
+  assert.deepEqual(publicFeed.reviews.map(p=>[p.id,p.likes,p.meals]),[[dish,1,['早餐']]])
+  assert.deepEqual(publicFeed.reviewCounts,{canteen:{positive:1,negative:0}})
+  for (const list of ['mine','liked','posts','nearby']) assert.deepEqual(publicFeed[list],[])
+  await server.close()
+  const db=new DatabaseSync(database)
+  db.exec(`UPDATE social_posts SET title='新标题' WHERE id='guide-campus'; DELETE FROM social_posts WHERE id='guide-meal'`)
+  db.close()
+  server=await runningServer(t,site,{now:()=>INITIAL_TIME+10*86400000})
+  const back=await server.member('另一个昵称',undefined,'reader-a')
+  const history=(await back.feed()).json()
+  assert.deepEqual(history.managed.map(p=>[p.id,p.title,p.likes]),[[id,'新标题',2]])
+  assert.deepEqual(history.bookmarks.map(p=>p.id),[id])
+  assert.equal((await back.like(id,false)).json().post.likes,1)
+  assert.deepEqual((await back.feed()).json().liked,[])
+})
+
+test('a blocked public post has no visible content, photos, interactions, review totals or private-map exceptions',async t=>{
+  const site=await fixture(t)
+  let now=INITIAL_TIME
+  const server=await runningServer(t,site,{now:()=>now})
+  const user=await server.member('写作者'), peer=await server.member('路人')
+  const db=new DatabaseSync(path.join(site.socialDir,'campus-social.sqlite'))
+  site.closers.add(()=>db.close())
+  for (const [text,reason] of [['韵苑食堂热干面，色情 网 站','word:sexual'],['今晚找人围殴同学','ai:violence'],['号召支持政党竞选','ai:politics']]) {
+    const blocked=await sendPhoto(user,[picture],text,'canteen')
+    assert.equal(blocked.status,422,blocked.text)
+    assert.equal(blocked.json().error.code,'post_hidden')
+    assert.doesNotMatch(blocked.text,/word:|ai:/)
+    const row=db.prepare('SELECT id,hidden,reason FROM social_posts WHERE content=?').get(text)
+    assert.equal(row.hidden,1);assert.equal(row.reason,reason)
+    for (const client of [user,peer,server.browser()]) {
+      const feed=(await client.feed('?venue=canteen&nearby=1')).json()
+      for (const k of ['nearby','mine','managed','dining','reviews','liked','bookmarks','posts']) assert.deepEqual(feed[k],[])
+      assert.deepEqual(feed.reviewCounts,{})
+      assert.equal((await client.request(`/api/social/posts/${row.id}/image`)).status,404)
+    }
+    assert.equal((await peer.like(row.id,true)).status,404)
+    assert.equal((await peer.bookmark(row.id,true)).status,404)
+    now+=2000
+  }
+  const p=(await sendPhoto(user,[picture],'跑步')).json().post
+  await peer.bookmark(p.id,true);await peer.like(p.id,true)
+  db.prepare('UPDATE social_posts SET hidden=1 WHERE id=?').run(p.id)
+  const hidden=(await peer.feed('?nearby=1')).json()
+  for (const key of ['liked','bookmarks','nearby','posts']) assert.deepEqual(hidden[key],[])
+  assert.equal((await peer.request(p.imageUrl)).status,404)
+  assert.deepEqual((await user.feed()).json().mine,[])
+  db.prepare('UPDATE social_posts SET hidden=0 WHERE id=?').run(p.id)
+  assert.deepEqual((await peer.feed()).json().bookmarks.map(v=>[v.id,v.liked]),[[p.id,true]])
 })
 
 test('like and unlike are atomic, idempotent, forbidden for authors, and persistent across restart', async (t) => {
@@ -1029,8 +1110,8 @@ test('HTTPS community behind a proxy binds both Host and Origin for posting and 
   const created = await alice.request('/api/social/posts', { method: 'POST', headers, body })
   assert.equal(created.status, 201)
   const { id } = created.json().post
-  const feed = await bob.request('/api/social/feed', { headers: { Host: host } })
-  assert.equal(feed.json().posts[0].id, id)
+  const feed = await bob.request('/api/social/feed?nearby=1', { headers: { Host: host } })
+  assert.equal(feed.json().nearby[0].id, id)
   const like = await bob.request(`/api/social/posts/${id}/like`, {
     method: 'PUT', headers, body: { liked: true },
   })
@@ -1067,8 +1148,8 @@ test('community mode serves shared social data but never personal Bingyan routes
   const writer = await server.member()
   const created = await writer.post('east9', '共享站点动态')
   assert.equal(created.status, 201)
-  const shared = await browser.request('/api/social/feed',{ headers })
-  assert.equal(shared.json().posts[0].id,created.json().post.id)
+  const shared = await browser.request('/api/social/feed?nearby=1',{ headers })
+  assert.equal(shared.json().nearby[0].id,created.json().post.id)
   const denied = await browser.request('/api/social/posts', {
     method: 'POST',
     headers: { Host: host, Origin: 'https://attacker.example' },

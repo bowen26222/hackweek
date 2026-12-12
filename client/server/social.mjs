@@ -1,7 +1,8 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { BingyanLogin } from './bingyan-login.mjs'
 import { eventProblem } from './personal-event.ts'
-import { mkdirSync, readFileSync, realpathSync } from 'node:fs'
+import { moderateText } from './moderation.mjs'
+import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -250,7 +251,7 @@ async function readPost(request, postMap) {
 }
 
 // Accept the browser's re-encoded photo, never a raw camera file or a remote URL.
-function validateImage(bytes) {
+export function validateImage(bytes) {
   if (bytes.length < 4 || bytes.readUInt16BE(0) !== 0xffd8 || bytes.indexOf('ffd9', 0, 'hex') !== bytes.length - 2) {
     throw new SocialError(400, 'invalid_image', '图片已损坏或包含多张图片。')
   }
@@ -269,17 +270,21 @@ function validateImage(bytes) {
   }
 }
 
-const POST_FIELDS = `p.id, p.place_id, p.dining_place_id, p.sentiment, p.virtual, p.content, p.created_at, p.likes,
+const POST_FIELDS = `p.id, p.managed, p.title, p.credit, p.meals, p.place_id, p.dining_place_id, p.sentiment, p.virtual, p.content, p.created_at, p.likes,
   p.author_id = :viewer AS own,
   EXISTS(SELECT 1 FROM social_images i WHERE i.post_id = p.id) AS has_image,
-  EXISTS(SELECT 1 FROM social_likes l WHERE l.post_id = p.id AND l.user_id = :viewer) AS liked,
+  (SELECT l.created_at FROM social_likes l WHERE l.post_id = p.id AND l.user_id = :viewer) AS liked_at,
   EXISTS(SELECT 1 FROM social_bookmarks b WHERE b.post_id = p.id AND b.user_id = :viewer) AS bookmarked`
-const HISTORY_FIELDS = `${POST_FIELDS},p.dining_place_id IS NULL AND p.created_at_ms<=:cutoff AS archived`
+const HISTORY_FIELDS = `${POST_FIELDS},p.managed=0 AND p.dining_place_id IS NULL AND p.created_at_ms<=:cutoff AS archived`
 
 function postView(row) {
   return {
     id: row.id,
     placeId: row.place_id,
+    ...(row.managed ? {managed:true} : {}),
+    ...(row.title ? {title:row.title} : {}),
+    ...(row.credit ? {credit:row.credit} : {}),
+    ...(row.meals ? {meals:JSON.parse(row.meals)} : {}),
     virtual: Boolean(row.virtual),
     category: row.dining_place_id ? 'dining' : 'general',
     ...(row.dining_place_id ? { diningPlaceId: row.dining_place_id, sentiment: row.sentiment } : {}),
@@ -289,7 +294,8 @@ function postView(row) {
     content: row.content,
     createdAt: row.created_at,
     likes: row.likes,
-    liked: Boolean(row.liked),
+    liked: Boolean(row.liked_at),
+    ...(row.liked_at ? {likedAt:row.liked_at} : {}),
     ...(row.has_image ? { imageUrl: `/api/social/posts/${row.id}/image` } : {}),
   }
 }
@@ -299,7 +305,11 @@ export class SocialService {
     this.secure = secure
     this.now = now
     this.postMap = JSON.parse(readFileSync(path.join(root, 'static', 'data', 'post-places.json'), 'utf8'))
-    this.classifyDining = diningClassifier(readPlaces(root))
+    this.places = readPlaces(root)
+    for (const site of this.postMap.sites) {
+      if (site.name && !this.places.has(site.id)) this.places.set(site.id,site)
+    }
+    this.classifyDining = diningClassifier(this.places)
 
     const requestedDirectory = path.resolve(dataDir || defaultSocialDirectory())
     if (isInside(root, requestedDirectory)) {
@@ -418,6 +428,25 @@ export class SocialService {
           if (venue) migrate.run(venue,sentimentOf(row.content),row.id)
         }
       }
+      if (!columns.has('managed')) {
+        this.db.exec(`ALTER TABLE social_posts ADD COLUMN managed INTEGER NOT NULL DEFAULT 0;
+          ALTER TABLE social_posts ADD COLUMN title TEXT NOT NULL DEFAULT '';
+          ALTER TABLE social_posts ADD COLUMN meals TEXT;
+          ALTER TABLE social_posts ADD COLUMN credit TEXT;
+          ALTER TABLE social_posts ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;
+          ALTER TABLE social_posts ADD COLUMN reason TEXT;
+          ALTER TABLE social_images ADD COLUMN mime TEXT NOT NULL DEFAULT 'image/jpeg'`)
+        const hide = this.db.prepare('UPDATE social_posts SET hidden=1,reason=? WHERE id=?')
+        for (const post of this.db.prepare('SELECT id,content FROM social_posts').iterate()) {
+          const reason = moderateText(post.content)
+          if (reason) hide.run(reason,post.id)
+        }
+      }
+      this.db.exec(`CREATE TABLE IF NOT EXISTS social_seeds(id TEXT PRIMARY KEY) WITHOUT ROWID`)
+      this.managerId = this.db.prepare(`SELECT id FROM social_accounts WHERE subject_hash='system:publisher'`).get()?.id ??
+        this.db.prepare(`INSERT INTO social_accounts(subject_hash,username,created_at) VALUES ('system:publisher','校园留言',?) RETURNING id`)
+          .get(new Date(this.timestamp()).toISOString()).id
+      this.importSeeds(root)
       this.db.exec('CREATE INDEX IF NOT EXISTS social_venue ON social_posts(dining_place_id, created_at_ms DESC, sentiment)')
     })
 
@@ -443,44 +472,70 @@ export class SocialService {
       revoke: this.db.prepare('DELETE FROM social_logins WHERE token_hash = ?'),
       expire: this.db.prepare('DELETE FROM social_logins WHERE expires_at_ms <= ?'),
       latestPost: this.db.prepare('SELECT created_at_ms FROM social_posts WHERE author_id = ? ORDER BY created_at_ms DESC LIMIT 1'),
-      insertPost: this.db.prepare('INSERT INTO social_posts (id, author_id, place_id, content, created_at_ms, created_at, dining_place_id, virtual, sentiment) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'),
+      insertPost: this.db.prepare('INSERT INTO social_posts (id, author_id, place_id, content, created_at_ms, created_at, dining_place_id, virtual, sentiment, hidden, reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'),
       insertImage: this.db.prepare('INSERT INTO social_images (post_id, jpeg) VALUES (?, ?)'),
-      image: this.db.prepare(`SELECT i.jpeg FROM social_images i JOIN social_posts p ON p.id=i.post_id
-        WHERE p.id=:id AND (p.created_at_ms>:cutoff OR p.dining_place_id IS NOT NULL OR p.author_id=:viewer OR
+      image: this.db.prepare(`SELECT i.jpeg,i.mime FROM social_images i JOIN social_posts p ON p.id=i.post_id
+        WHERE p.hidden=0 AND p.id=:id AND (p.managed=1 OR p.created_at_ms>:cutoff OR p.dining_place_id IS NOT NULL OR p.author_id=:viewer OR
           EXISTS(SELECT 1 FROM social_likes l WHERE l.user_id=:viewer AND l.post_id=p.id) OR
           EXISTS(SELECT 1 FROM social_bookmarks b WHERE b.user_id=:viewer AND b.post_id=p.id))`),
       insertBookmark: this.db.prepare('INSERT OR IGNORE INTO social_bookmarks(user_id,post_id,saved_ms) VALUES(?,?,?)'),
       deleteBookmark: this.db.prepare('DELETE FROM social_bookmarks WHERE user_id=? AND post_id=?'),
       insertLike: this.db.prepare('INSERT OR IGNORE INTO social_likes (post_id, user_id, created_at) VALUES (?, ?, ?)'),
       deleteLike: this.db.prepare('DELETE FROM social_likes WHERE post_id = ? AND user_id = ?'),
-      post: this.db.prepare(`SELECT ${HISTORY_FIELDS} FROM social_posts p WHERE p.id=:id`),
+      post: this.db.prepare(`SELECT ${HISTORY_FIELDS} FROM social_posts p WHERE p.hidden=0 AND p.id=:id`),
       feed: this.db.prepare(`
         WITH today AS (
-          SELECT post_id,count(*) AS votes FROM social_likes WHERE created_at>=:midnight GROUP BY post_id
+          SELECT post_id,count(*) AS votes FROM social_likes WHERE created_at>=:midnight AND created_at<:tomorrow GROUP BY post_id
         )
-        SELECT ${POST_FIELDS} FROM social_posts p LEFT JOIN today t ON p.id=t.post_id
-        WHERE p.created_at_ms>:cutoff AND p.author_id<>:viewer AND p.dining_place_id IS NULL
-          AND (p.created_at>=:midnight OR t.votes IS NOT NULL)
-        ORDER BY coalesce(t.votes,0) DESC,p.created_at_ms DESC,p.id LIMIT 5`),
+        SELECT ${POST_FIELDS} FROM social_posts p JOIN today t ON p.id=t.post_id
+        WHERE p.hidden=0 AND p.managed=0 AND p.created_at_ms>:cutoff AND p.author_id<>:viewer AND p.dining_place_id IS NULL
+        ORDER BY t.votes DESC,p.created_at_ms DESC,p.id LIMIT 3`),
+      managed: this.db.prepare(`SELECT ${POST_FIELDS} FROM social_posts p
+        WHERE p.hidden=0 AND p.managed=1 ORDER BY p.created_at_ms DESC,p.id`),
       // Shared by the chronological list and local distance ranking. A busy
       // location must not hide the fifth and older posts in the list.
       nearby: this.db.prepare(`SELECT ${POST_FIELDS} FROM social_posts p
-        WHERE p.created_at_ms>:cutoff AND p.author_id<>:viewer AND p.dining_place_id IS NULL
+        WHERE p.hidden=0 AND p.managed=0 AND p.created_at_ms>:cutoff AND p.author_id<>:viewer AND p.dining_place_id IS NULL
         ORDER BY p.created_at_ms DESC,p.id`),
       dining: this.db.prepare(`SELECT ${POST_FIELDS} FROM social_posts p
-        WHERE p.dining_place_id IS NOT NULL AND p.author_id<>:viewer AND p.sentiment='positive'
+        WHERE p.hidden=0 AND p.managed=0 AND p.dining_place_id IS NOT NULL AND p.author_id<>:viewer AND p.sentiment='positive'
         ORDER BY p.likes DESC,p.created_at_ms DESC,p.id LIMIT 24`),
       reviewCounts: this.db.prepare(`SELECT dining_place_id AS venue,sum(sentiment='positive') AS positive,
-        sum(sentiment='negative') AS negative FROM social_posts WHERE dining_place_id IS NOT NULL GROUP BY dining_place_id`),
-      reviews: this.db.prepare(`SELECT ${POST_FIELDS} FROM social_posts p WHERE p.dining_place_id=:venue
+        sum(sentiment='negative') AS negative FROM social_posts WHERE hidden=0 AND dining_place_id IS NOT NULL GROUP BY dining_place_id`),
+      reviews: this.db.prepare(`SELECT ${POST_FIELDS} FROM social_posts p WHERE p.hidden=0 AND p.dining_place_id=:venue
         ORDER BY p.created_at_ms DESC,p.id`),
       liked: this.db.prepare(`SELECT ${HISTORY_FIELDS} FROM social_likes l JOIN social_posts p ON p.id=l.post_id
-        WHERE l.user_id=:viewer ORDER BY l.created_at DESC,p.id`),
+        WHERE p.hidden=0 AND l.user_id=:viewer ORDER BY l.created_at DESC,p.id`),
       mine: this.db.prepare(`SELECT ${HISTORY_FIELDS} FROM social_posts p
-        WHERE p.author_id=:viewer ORDER BY p.created_at_ms DESC,p.id`),
+        WHERE p.hidden=0 AND p.author_id=:viewer ORDER BY p.created_at_ms DESC,p.id`),
       bookmarks: this.db.prepare(`SELECT ${HISTORY_FIELDS}
         FROM social_bookmarks b JOIN social_posts p ON p.id=b.post_id
-        WHERE b.user_id=:viewer ORDER BY b.saved_ms DESC,p.id`),
+        WHERE p.hidden=0 AND b.user_id=:viewer ORDER BY b.saved_ms DESC,p.id`),
+    }
+  }
+
+  // A permanent import ledger prevents a deleted or edited post from reappearing on deploy.
+  importSeeds(root) {
+    const file = path.join(root,'post-seeds.json')
+    if (!existsSync(file)) return
+    const imported = this.db.prepare('INSERT OR IGNORE INTO social_seeds(id) VALUES (?)')
+    const add = this.db.prepare(`INSERT INTO social_posts
+      (id,author_id,place_id,content,created_at_ms,created_at,managed,title,credit,meals,dining_place_id,sentiment)
+      VALUES (?,?,?,?,?,?,1,?,?,?,?,?)`)
+    const photo = this.db.prepare(`INSERT INTO social_images(post_id,jpeg,mime) VALUES (?,?,'image/webp')`)
+    for (const post of JSON.parse(readFileSync(file,'utf8'))) {
+      if (!imported.run(post.id).changes) continue
+      const place = this.places.get(post.placeId)
+      if (!place || Boolean(place.diningHall)!==Boolean(post.meals)) throw new Error(`留言缺少对应地点：${post.id}`)
+      const ms = post.date ? Date.parse(`${post.date}T00:00:00+08:00`) : this.timestamp()
+      add.run(post.id,this.managerId,post.placeId,post.content,ms,new Date(ms).toISOString(),post.title,post.credit,
+        post.meals ? JSON.stringify(post.meals) : null,post.meals ? post.placeId : null,post.meals ? sentimentOf(post.content) : null)
+      if (post.image) photo.run(post.id,readFileSync(path.join(root,'seed-images',path.basename(post.image))))
+    }
+    if (this.db.prepare(`SELECT 1 FROM sqlite_schema WHERE type='table' AND name='guide_likes'`).get()) {
+      this.db.exec(`INSERT OR IGNORE INTO social_likes(post_id,user_id,created_at)
+        SELECT g.guide_id,g.user_id,g.created_at FROM guide_likes g JOIN social_posts p ON p.id=g.guide_id AND p.managed=1;
+        DROP TABLE guide_likes`)
     }
   }
 
@@ -639,7 +694,8 @@ export class SocialService {
 
   feed(account, headers = {}, params) {
     const now = this.timestamp()
-    const midnight = new Date(Math.floor((now + BEIJING_OFFSET)/DAY)*DAY - BEIJING_OFFSET).toISOString()
+    const start = Math.floor((now + BEIJING_OFFSET)/DAY)*DAY - BEIJING_OFFSET
+    const midnight = new Date(start).toISOString(), tomorrow = new Date(start+DAY).toISOString()
     const viewer = account?.id ?? 0
     const range = {viewer,cutoff:now-FEED_WINDOW_MS}
     const sql = this.statements
@@ -650,12 +706,13 @@ export class SocialService {
       username:account?.username ?? null, viewer:account?.viewer ?? null,
       scheduleAccess:(this.grants.get(account?.viewer)?.expires ?? 0)>now,
       preferences:account ? JSON.parse(sql.preferences.get(viewer)?.preferences ?? '{}') : {},
-      posts:sql.feed.all({...range,midnight}).map(postView),
+      posts:sql.feed.all({...range,midnight,tomorrow}).map(postView),
       nearby:params?.get('nearby')==='1' ? sql.nearby.all(range).map(postView) : [],
       dining:sql.dining.all({viewer}).map(postView), reviewCounts, venue,
       reviews:venue ? sql.reviews.all({viewer,venue}).map(postView) : [],
       mine:account ? sql.mine.all(range).map(postView) : [],
       liked:account ? sql.liked.all(range).map(postView) : [],
+      managed:sql.managed.all({viewer}).map(postView),
       bookmarks:account ? sql.bookmarks.all(range).map(postView) : [],
     }}
   }
@@ -675,11 +732,14 @@ export class SocialService {
         const retryAfter = Math.max(1, Math.ceil((POST_COOLDOWN_MS - (now - Number(latest.created_at_ms))) / 1000))
         throw new SocialError(429, 'rate_limited', '发布过于频繁，请稍后重试。', { retryAfter })
       }
+      const reason = moderateText(input.content)
       const venue = this.classifyDining(input.placeId, input.content)
-      this.statements.insertPost.run(id, session.id, input.placeId, input.content, now, createdAt, venue, Number(input.virtual),venue ? sentimentOf(input.content) : null)
+      this.statements.insertPost.run(id, session.id, input.placeId, input.content, now, createdAt, venue,
+        Number(input.virtual),venue ? sentimentOf(input.content) : null,Number(!!reason),reason)
       if (input.image) this.statements.insertImage.run(id, input.image)
       return this.statements.post.get({viewer:session.id,id,cutoff:now-FEED_WINDOW_MS})
     })
+    if (!row) throw new SocialError(422,'post_hidden','留言未通过审核，已隐藏。')
     return { status: 201, payload: { post: postView(row) } }
   }
 
@@ -692,7 +752,7 @@ export class SocialService {
       const session = this.session(request, true)
       const key = {viewer:session.id,id,cutoff:now-FEED_WINDOW_MS}
       const target = this.statements.post.get(key)
-      if (!target || (target.archived && !target.liked)) throw new SocialError(404,'not_found','留言已过期。')
+      if (!target || (target.archived && !target.liked_at)) throw new SocialError(404,'not_found','留言已过期。')
       if (target.own) {
         throw new SocialError(403, 'self_like_forbidden', '不能给自己的动态点赞。')
       }
@@ -701,9 +761,9 @@ export class SocialService {
       } else {
         this.statements.deleteLike.run(id, session.id)
       }
-      return this.statements.post.get(key)
+      return {post:postView(this.statements.post.get(key))}
     })
-    return { status: 200, payload: { post: postView(row) } }
+    return { status: 200, payload:row }
   }
 
   async setBookmark(request,id) {
@@ -714,7 +774,7 @@ export class SocialService {
       const {id:viewer}=this.session(request,true)
       const sql=this.statements, now=this.timestamp()
       const row=sql.post.get({viewer,id,cutoff:now-FEED_WINDOW_MS})
-      if (!row || (row.archived && !row.bookmarked && !row.own && !row.liked)) throw new SocialError(404,'not_found','留言已过期。')
+      if (!row || (row.archived && !row.bookmarked && !row.own && !row.liked_at)) throw new SocialError(404,'not_found','留言已过期。')
       if (input.bookmarked) sql.insertBookmark.run(viewer,id,now)
       else sql.deleteBookmark.run(viewer,id)
       row.bookmarked=input.bookmarked
@@ -754,7 +814,7 @@ export class SocialService {
       }
       const row = this.statements.image.get({id:photo[1],cutoff:this.timestamp()-FEED_WINDOW_MS,viewer:this.session(request)?.id ?? 0})
       if (!row) throw new SocialError(404, 'not_found', '图片不存在或已过期。')
-      return { status: 200, image: row.jpeg }
+      return { status: 200, image: row.jpeg, mime: row.mime }
     }
     const match = /^\/api\/social\/posts\/([A-Za-z0-9-]{1,64})\/(like|bookmark)$/.exec(pathname)
     if (match) {

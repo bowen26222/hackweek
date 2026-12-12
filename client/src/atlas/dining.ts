@@ -1,6 +1,5 @@
 import type { Place } from './types'
 import type { CampusPost } from './social'
-import { guidesByPlace, type DiningGuide } from './dining-guides.ts'
 
 export function venueKind(place: Place): '食堂' | '饭店' {
   return !place.id.startsWith('dining-') || /食堂$|^(友谊餐厅|震旦园教工餐厅|胡馨园餐厅|百盛园|同味堂|同福堂|同畅堂)$/.test(place.name) ? '食堂' : '饭店'
@@ -9,7 +8,7 @@ export function venueKind(place: Place): '食堂' | '饭店' {
 export interface DiningRecommendation {
   meal: string
   place: Place
-  entry: CampusPost | DiningGuide
+  entry: CampusPost
 }
 
 const MEAL_WINDOWS = [
@@ -32,7 +31,6 @@ export function createDiningPicker(random: () => number = Math.random) {
   const recommendations = new Map<string, DiningRecommendation>()
   let catalog: Place[] | undefined
   const venues = new Map<string, Place>()
-  const guides = new Map<string, DiningGuide[][]>()
   return (date: string, time: string, places: Place[], posts: CampusPost[] = []): DiningRecommendation | null => {
     const window = mealAt(time)
     if (!window) return null
@@ -41,49 +39,52 @@ export function createDiningPicker(random: () => number = Math.random) {
       recommendations.clear()
       venues.clear()
       for (const place of places) if (place.diningHall && !place.unavailable) venues.set(place.id, place)
-      guides.clear()
-      for (const { meal } of MEAL_WINDOWS) {
-        const photos: DiningGuide[][] = [], text: DiningGuide[][] = []
-        for (const [id, menu] of guidesByPlace) {
-          if (!venues.has(id)) continue
-          const eligible = menu.filter(g => g.meals.includes(meal))
-          if (!eligible.length) continue
-          const illustrated = eligible.filter(g => g.imageUrl)
-          if (illustrated.length) photos.push(illustrated)
-          else text.push(eligible)
-        }
-        guides.set(meal, photos.length ? photos : text)
-      }
     }
     const { meal } = window
     const key = `${date}:${meal}`
     const cached = recommendations.get(key)
-    const candidates = new Map<string, CampusPost>()
-    // Feed order is likes, then freshness. Don't let a busy venue crowd out the rest.
-    for (const post of posts) {
-      const id = post.diningPlaceId
-      if (!id || post.category !== 'dining' || post.sentiment==='negative' || post.own || !venues.has(id) || candidates.has(id)) continue
-      if (/避雷|难吃|难喝|不好吃|不好喝|别去|不推荐|不建议|踩雷|停业|闭店|吃坏|拉肚子/.test(post.content)) continue
-      if (!window.mention.test(post.content) && MEAL_WINDOWS.some(w => w.mention.test(post.content))) continue
-      candidates.set(id, post)
+    const choicesFor = (managed:boolean) => {
+      const byVenue = new Map<string,CampusPost[]>()
+      for (const post of posts) {
+        const id = post.diningPlaceId
+        if (!id || post.category!=='dining' || Boolean(post.managed)!==managed || post.archived ||
+            post.sentiment==='negative' || (!managed && post.own) || !venues.has(id)) continue
+        const text = `${post.title ?? ''}\n${post.content}`
+        if (/避雷|难吃|难喝|不好吃|不好喝|别去|不推荐|不建议|踩雷|停业|闭店|吃坏|拉肚子/.test(text)) continue
+        if (post.meals?.length ? !post.meals.includes(meal) :
+            !window.mention.test(text) && MEAL_WINDOWS.some(w=>w.mention.test(text))) continue
+        const entries = byVenue.get(id)
+        if (entries) entries.push(post)
+        else byVenue.set(id,[post])
+      }
+      const photos:CampusPost[][] = [], text:CampusPost[][] = []
+      for (const entries of byVenue.values()) {
+        const illustrated = entries.filter(post=>post.imageUrl)
+        if (illustrated.length) photos.push(illustrated)
+        else text.push(entries)
+      }
+      return photos.length ? photos : text
     }
-    let entry: CampusPost | DiningGuide
-    if (candidates.size) {
-      const current = cached && candidates.get(cached.place.id)
-      if (cached && current === cached.entry) return cached
-      entry = current ?? Array.from(candidates.values())[Math.floor(random() * candidates.size)]!
-    } else {
-      if (cached && 'source' in cached.entry) return cached
-      const choices = guides.get(meal)!
-      if (!choices.length) return null
-      // Equal probability per venue, then per dish within that venue.
-      const draw = random() * choices.length
-      const dishes = choices[Math.floor(draw)]!
-      entry = dishes[Math.floor((draw % 1) * dishes.length)]!
+    let choices = choicesFor(false)
+    if (!choices.length) choices = choicesFor(true)
+    if (!choices.length) {
+      recommendations.delete(key)
+      return null
     }
-    const place = venues.get('source' in entry ? entry.placeId : entry.diningPlaceId!)!
-    const result = { meal, place, entry }
-    recommendations.set(key, result)
+    let entry:CampusPost | undefined
+    if (cached) {
+      const entries = choices.find(group=>group[0]!.diningPlaceId===cached.place.id)
+      entry = entries?.find(post=>post.id===cached.entry.id)
+      if (entry===cached.entry) return cached
+    }
+    if (!entry) {
+      // Equal probability per venue, then per post within that venue.
+      const draw = random()*choices.length
+      const entries = choices[Math.floor(draw)]!
+      entry = entries[Math.floor((draw%1)*entries.length)]!
+    }
+    const result = {meal,place:venues.get(entry.diningPlaceId!)!,entry}
+    recommendations.set(key,result)
     return result
   }
 }

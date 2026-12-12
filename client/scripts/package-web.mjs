@@ -2,6 +2,8 @@ import { mkdir, cp, copyFile, readdir, readFile, rm, writeFile } from 'node:fs/p
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { zipSync } from 'fflate'
+import { campusNotes } from '../src/atlas/featured-notes.ts'
+import { diningGuides } from '../src/atlas/dining-guides.ts'
 import { includeDiningPlaces } from './dining-places.mjs'
 
 const production=process.argv.includes('--release')
@@ -24,7 +26,7 @@ await Promise.all([
   production ? copyFile(path.join(client,'src/static/data/catalog.json'),path.join(assets,'data/catalog.json'))
     : cp(path.join(client,'src/static/data'),path.join(assets,'data'),{recursive:true}),
   copyFile(path.join(client,'server/serve.mjs'),path.join(build,'serve.mjs')),
-  copyFile(path.join(client,'server/social.mjs'),path.join(build,'social.mjs')),
+  ...['social.mjs','moderation.mjs','admin.mjs','admin.html'].map(file=>copyFile(path.join(client,'server',file),path.join(build,file))),
   copyFile(path.join(client,'server/bingyan-login.mjs'),path.join(build,'bingyan-login.mjs')),
   copyFile(path.join(client,'server/post-location.ts'),path.join(build,'post-location.ts')),
   copyFile(path.join(client,'server/personal-event.ts'),path.join(build,'personal-event.ts')),
@@ -35,6 +37,13 @@ await Promise.all([
   ...(!production ? [copyFile(path.join(client,'TESTING.md'),path.join(build,'TESTING.md'))] : []),
 ])
 await includeDiningPlaces(path.join(assets,'hust-campus.glb'), path.join(assets,'data/catalog.json'))
+// The publisher imports these once. Neither the public file server nor the APK serves the originals.
+const seeds=[...campusNotes,...diningGuides].map(({source,imageUrl,...entry})=>({
+  ...entry,credit:source.label,date:source.date,image:imageUrl && path.basename(imageUrl),
+}))
+await writeFile(path.join(build,'post-seeds.json'),JSON.stringify(seeds))
+await cp(path.join(assets,'notes'),path.join(build,'seed-images'),{recursive:true})
+await rm(path.join(assets,'notes'),{recursive:true})
 const entries={}
 async function collect(dir) {
   for(const entry of await readdir(dir,{withFileTypes:true})){const file=path.join(dir,entry.name);if(entry.isDirectory()){await collect(file);continue}

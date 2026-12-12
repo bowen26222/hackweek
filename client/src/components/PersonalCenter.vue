@@ -33,6 +33,11 @@ const removing = ref('')
 const posting = ref(false)
 const notice = ref('')
 const entries = computed(()=>page.value==='mine'?props.mine:page.value==='bookmarks'?props.bookmarks:props.liked)
+const stamp = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'})
+function entryDate(post:CampusPost) {
+  const date=page.value==='liked' && post.likedAt ? post.likedAt : post.createdAt
+  return stamp.format(new Date(date))
+}
 const names = computed(()=>new Map(props.places.map(p=>[p.id,p.name])))
 function go(to:Page) {
   removing.value=notice.value=''
@@ -100,8 +105,8 @@ watch(()=>props.viewer,(_,previous)=>{
     <section v-else class="personal-list">
       <p v-if="!entries.length">{{page==='mine'?'还没有留言':page==='bookmarks'?'还没有收藏的留言':'暂时没有点赞记录'}}</p>
       <component v-for="post in entries" :key="post.id" :is="'button'" type="button" class="entry post-entry" @click="emit('post',post)">
-        <small>{{ new Date(post.createdAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}) }} · {{post.likes}} 赞</small>
-        <strong>{{ names.get(post.diningPlaceId ?? post.placeId) || '校园留言' }}</strong><span>{{post.content||'图片留言'}}</span>
+        <small>{{ entryDate(post) }} · {{post.likes}} 赞</small>
+        <strong>{{ post.title || names.get(post.diningPlaceId ?? post.placeId) || '校园留言' }}</strong><span>{{post.content||'图片留言'}}</span>
       </component>
     </section>
   </SocialWindow>

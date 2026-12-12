@@ -2,7 +2,7 @@
 
 把华中科技大学主校区的课表放到三维地图上。早上打开地图，就能看到今天还要去哪些楼；课前 20 分钟，楼顶气泡变成倒计时。临时约的自习可以自己选点，到了饭点再看附近食堂和同学的点评。
 
-**[打开正式版](https://www.bowen26223.top:28443/)** · **[下载 Android 直装包](https://www.bowen26223.top:28443/Life-in-Hust.apk)** · [实现说明](src/README.md) · [产品需求 PRD](product/README.md)
+**[打开正式版](https://www.bowen26223.top:28443/)** · **[下载 Android 直装包](https://www.bowen26223.top:28443/apk)** · [实现说明](src/README.md) · [产品需求 PRD](product/README.md)
 
 ![华中科技大学主校区三维模型鸟瞰图](product/hust-campus-preview.png)
 
@@ -91,8 +91,13 @@ campus.example.org {
 - `--community` 禁用主机个人 CLI 和 API Key 代理。比赛演示使用公开设备客户端标识；独立运营前请向[冰岩开放平台](https://open.bingyan.net/)申请应用，设置服务端环境变量 `BINGYAN_SOCIAL_CLIENT_ID`。不要将个人密钥写入前端、APK 或仓库。
 - 手机定位要求 HTTPS 和系统权限。未授权仍能看图、查课和添加日程。没有云端课表时可先用试用版，不需要借用他人账号。
 
-## Android 直装包
+## 留言管理
 
+在解压后的 Web 目录中，用与主服务相同的 `CAMPUS_SOCIAL_DIR` 运行 `node admin.mjs`，本机打开 `http://127.0.0.1:8770/`。需要远程管理时先执行 `ssh -N -L 127.0.0.1:8770:127.0.0.1:8770 用户名@服务器`，再打开同一地址。管理权限依赖服务器本机或 SSH 登录；仅在受信任的独占设备上运行，不要把管理端口放进公网反向代理。
+
+管理员可发布、编辑、上下架和删除管理留言，复核普通留言。公开帖子首次随包导入；编辑、下架、删除均跨升级保留。升级前备份 SQLite。审核针对文字，图片需人工复核；被隐藏的内容不出现在用户历史、餐饮列表、地图和图片接口中。
+
+## Android 直装包
 `client/` 下执行 `npm run build:apk`，会先构建正式 Web 资源，再输出 `release/Life-in-Hust.apk`。需要 JDK 17、Android SDK Platform 36 与 Build Tools 36.0.0；确保 JDK 命令在 `PATH` 中，可通过 `ANDROID_HOME` 指定 SDK。
 
 自建服务器时先修改 [CampusActivity.java](client/android/src/CampusActivity.java) 的 `ORIGIN`，与上述 HTTPS 来源完全一致。首次打包会在当前用户的 `.android/life-in-hust/` 下生成签名材料。请离线备份，不要提交；后续覆盖安装必须使用同一签名并递增 [versionCode](client/src/manifest.json)。

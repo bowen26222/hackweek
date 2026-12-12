@@ -145,8 +145,6 @@ function clearImportTextarea() {
           class="pill-btn" :id="`debug-gps-${site.id}`" @click="gps.simulate(site.anchor[0],site.anchor[2])">{{ site.name }}</component>
         <component :is="'button'" type="button" class="pill-btn" id="debug-pick" :class="{active:picking}"
           :aria-pressed="picking" @click="picking=!picking">{{ picking ? '取消取点' : '地图取点' }}</component>
-        <component v-if="gpsStatus==='virtual'" :is="'button'" type="button" class="pill-btn pill-emphasis"
-          id="debug-gps-restore" @click="gps.start()">恢复设备定位</component>
         <span class="debug-hint-inline" role="status">{{ picking ? '等待取点' : gpsStatus==='virtual' ? `模拟中 · ${address?.name ?? '正在识别'}` : gpsMessage }}</span>
       </div>
 
