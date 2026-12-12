@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createFeedPicker } from '../src/atlas/recommendations.ts'
+import { createFeedPicker, generalPosts } from '../src/atlas/recommendations.ts'
 import type { CampusPost } from '../src/atlas/social.ts'
 import type { Place } from '../src/atlas/types.ts'
 
@@ -21,6 +21,20 @@ function post(id: string, placeId = id): CampusPost {
 function sites(anchors: Record<string, readonly [number, number, number]>): Map<string, Place> {
   return new Map(Object.entries(anchors).map(([id, anchor]) => [id, { anchor } as Place]))
 }
+
+test('daily layers keep notices at restaurants but exclude every review, including saved and owned ones',()=>{
+  const notice={...post('notice','canteen'),content:'餐厅门口捡到校园卡'}
+  const managed={...post('campus'),managed:true}
+  const meal={...post('lunch','east9'),category:'dining' as const,diningPlaceId:'canteen',managed:true}
+  const saved={...post('saved'),archived:true,bookmarked:true}
+  const mine={...post('mine'),own:true,archived:true}
+  const feed=generalPosts([notice],[managed,meal])
+  assert.deepEqual(feed.map(p=>p.id),['notice','campus'])
+  const pins=generalPosts([mine,{...meal,id:'own-review',own:true,managed:false}],
+    [saved,{...meal,bookmarked:true},{...managed,bookmarked:true}],feed)
+  assert.deepEqual(pins.map(p=>p.id),['mine','saved','campus','notice'])
+  assert.equal(pins[2]!.bookmarked,true)
+})
 
 test('the first three actual top posts stay ordered and recent fallback fills three distinct posts', () => {
   let calls = 0

@@ -20,18 +20,27 @@ type Viewer = HTMLElement & {
 }
 const props = defineProps<{ bubbles: Bubble[]; date: string; rows: Row[]; coursePlaceIds: Set<string>; places: Place[]; posts: CampusPost[]; dining: DiningRecommendation|null; gps: CampusGPS; liveAvailable: boolean; planPlace:(anchor:Place['anchor'])=>Place }>()
 const emit = defineEmits<{ open: [ids: string[]]; post: [post: CampusPost] }>()
+function pinTitle(post:CampusPost) {
+  return post.title || post.content || '图片留言'
+}
+function pinType(post:CampusPost) {
+  if (post.bookmarked) return '我的收藏'
+  if (post.own) return '我的留言'
+  if (post.recommendation==='popular') return '今日热门'
+  if (post.recommendation==='nearby') return '附近留言'
+  return '校园留言'
+}
 const groups = computed(()=>{
   const sites = new Map(props.places.map(p=>[p.id,p]))
-  const pins = new Map<string,{place:Place;posts:CampusPost[];first:CampusPost;saved:boolean;compact:boolean}>()
+  const pins = new Map<string,{place:Place;posts:CampusPost[];first:CampusPost;saved:boolean}>()
   for (const post of props.posts) {
-    const place=sites.get(post.diningPlaceId ?? post.placeId)
+    const place=sites.get(post.placeId)
     if (!place) continue
     const group=pins.get(place.id)
     if (group) {
       group.posts.push(post)
       group.saved ||= post.bookmarked
-      group.compact &&= !!post.managed && !post.bookmarked
-    } else pins.set(place.id,{place,posts:[post],first:post,saved:post.bookmarked,compact:!!post.managed && !post.bookmarked})
+    } else pins.set(place.id,{place,posts:[post],first:post,saved:post.bookmarked})
   }
   return pins
 })
@@ -150,15 +159,21 @@ function scheduleLabels() {
     }
     const self = selfPosition.value && v.queryHotspot('hotspot-self')?.canvasPosition
     if (self) used.push({left:self.x-12, right:self.x+12, top:self.y-12, bottom:self.y+12})
+    const pins=[]
     for (const pin of v.querySelectorAll<HTMLButtonElement>('.map-pin')) {
       const point = v.queryHotspot(pin.slot)?.canvasPosition
       if (!point) continue
-      const {dx,dy} = placeLabel(point.x, point.y, pin.offsetWidth, pin.offsetHeight, vw, vh, used)
+      const {x,y}=point
+      pins.push({pin,x,y,width:pin.offsetWidth,height:pin.offsetHeight})
+      if (x>=0 && x<=vw && y>=0 && y<=vh) used.push({left:x-4,right:x+4,top:y-4,bottom:y+4})
+    }
+    for (const {pin,x,y,width,height} of pins) {
+      const {dx,dy} = placeLabel(x,y,width,height,vw,vh,used)
       const style = pin.style
       style.setProperty('--label-dx', `${dx}px`)
       style.setProperty('--label-dy', `${dy}px`)
-      const below = dy >= pin.offsetHeight + 9
-      const gap = 9 - dy + (below ? pin.offsetHeight : 0)
+      const below = dy >= height + 9
+      const gap = 9 - dy + (below ? height : 0)
       style.setProperty('--leader-origin', below ? '0%' : '100%')
       style.setProperty('--leader-length', `${Math.hypot(dx, gap)}px`)
       style.setProperty('--leader-angle', `${Math.atan2(dx, gap)}rad`)
@@ -277,10 +292,9 @@ onMounted(async () => {
       <component :is="'button'" v-if="dining" :key="`dining-${dining.place.id}`" type="button"
         :slot="`hotspot-dining-${dining.place.id}`" :data-position="position(dining.place)"
         :data-dining-place="dining.place.id" class="map-pin dining-pin"
-        :aria-label="`${dining.meal}推荐：${dining.place.name}，查看分享`" @click.stop="emit('post', dining.entry)">
-        <span class="pin-meta">{{ dining.meal }}推荐 <b>分享</b></span>
-        <strong>{{ dining.place.name }}</strong>
-        <small>{{ dining.entry.title || dining.entry.content || '查看餐饮图片' }}</small>
+        :aria-label="`${dining.meal}推荐：${pinTitle(dining.entry)}，${dining.place.name}`" @click.stop="emit('post', dining.entry)">
+        <span class="pin-meta">{{ dining.meal }}推荐 <span class="meal-place">{{ dining.place.name }}</span></span>
+        <strong>{{ pinTitle(dining.entry) }}</strong>
       </component>
       <span v-if="selfPosition" slot="hotspot-self" :data-position="selfPosition"
         class="self-pin" :class="[gpsStatus,{previous:!!gps.lastKnown.value}]" role="img" :aria-label="positionLabel"></span>
@@ -289,15 +303,15 @@ onMounted(async () => {
         :data-position="position(focusedPoint)" class="post-dot" role="img" aria-label="地图选点"></span>
       <component :is="'button'" v-for="[id,group] in groups" :key="id" type="button"
         :slot="`hotspot-social-${id}`" :data-position="position(group.place)" :data-post-place="id"
-        class="map-pin social-pin" :class="{saved:group.saved,compact:group.compact}" :style="{ '--pin-color': group.saved?'#ab7508':group.first.category==='dining'?'#c47717':'#c24fa0' }"
-        :aria-label="`${group.place.name}，${group.posts.length} 条留言，查看详情`" @click.stop="openGroup(id)">
-        <span class="pin-meta">{{ group.saved ? '我的收藏' : group.first.own ? '我的留言' : group.first.category==='dining' ? '餐饮' : '留言' }}<b v-if="group.posts.length>1">{{ group.posts.length }} 条</b><b v-else-if="group.first.likes">{{ group.first.likes }} 赞</b></span>
-        <strong v-if="!group.compact">{{ group.first.title || group.first.content || '图片留言' }}</strong>
+        class="map-pin social-pin" :class="{saved:group.saved}" :style="{ '--pin-color': group.saved?'#ab7508':'#c24fa0' }"
+        :aria-label="`${pinType(group.first)}：${pinTitle(group.first)}，${group.place.name}，${group.posts.length} 条留言`" @click.stop="openGroup(id)">
+        <span class="pin-meta">{{ pinType(group.first) }}<b v-if="group.posts.length>1">{{ group.posts.length }} 条</b><b v-else-if="group.first.likes">{{ group.first.likes }} 赞</b></span>
+        <strong>{{ pinTitle(group.first) }}</strong>
       </component>
     </model-viewer>
     <SocialWindow v-if="groupWindow" auto-open :title="groupWindow.place.name" code="POSTS" class="place-posts" @close="opened=''">
       <component v-for="post in groupWindow.posts" :key="post.id" :is="'button'" type="button" class="place-post" :data-place-post="post.id" @click="emit('post',post)">
-        <strong>{{post.title || post.content || '图片留言'}}</strong>
+        <strong>{{pinTitle(post)}}</strong>
         <span>{{post.own?'我的留言 · ':post.bookmarked?'已收藏 · ':''}}{{post.likes}} 赞 ›</span>
       </component>
     </SocialWindow>
@@ -378,7 +392,10 @@ model-viewer{display:block;position:absolute;inset:0;width:100%;height:100%;--pr
 .map-caption{position:absolute;bottom:6px;left:8px;pointer-events:none;font:10px/1.35 system-ui,sans-serif;color:#102646;background:#d6deeaeb;border:1px solid;border-color:#7c91b0 #f6faff #f6faff #7c91b0;border-radius:2px;padding:2px 6px;box-shadow:0 1px 2px #10264624}
 .map-pin:focus-visible,.camera-tools button:focus-visible,.map-message a:focus-visible{outline:2px solid #174db7;outline-offset:2px;box-shadow:0 0 0 4px #b8f55a}
 @media(max-width:650px){.map-pin{max-width:110px;padding:4px 6px}.map-pin strong{font-size:11.5px}.camera-tools{right:6px;top:8px;gap:2px;padding:2px}.camera-tools button{min-width:32px;min-height:32px;padding:4px 7px;font-size:12px}.map-caption{left:6px;bottom:5px}}
-.map-pin.compact{padding:4px 6px;min-height:25px}.compact .pin-meta{border:0;padding:0;margin:0;font-size:11px}
+.social-pin,.dining-pin{grid-template-columns:minmax(0,1fr);min-width:92px;max-width:clamp(128px,13vw,184px)}
+.social-pin .pin-meta,.dining-pin .pin-meta{white-space:nowrap;margin-bottom:2px;padding-bottom:2px}
+.meal-place{min-width:0;text-overflow:ellipsis;overflow:hidden;font-weight:500}
+.social-pin strong,.dining-pin strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
 .place-post{cursor:pointer;display:flex;align-items:center;gap:8px;margin-top:6px;padding:12px 10px;width:100%;border:1px solid #a9b8d0;background:#fff;font:13px/1.5 Tahoma,sans-serif;text-align:left;color:#143f7c}.place-post strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.place-post span{margin-left:auto;flex:none}.place-post:hover{background:#e4efff}
 .map-pin.saved{background:linear-gradient(#fffdf0,#fff0b9)}.saved .pin-meta{color:#784f07}
 .choosing .map-pin,.choosing :deep(.atlas-inspector){display:none}.choosing model-viewer{cursor:crosshair}

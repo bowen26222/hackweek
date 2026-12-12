@@ -1,6 +1,16 @@
 import type { CampusPost } from './social'
 import type { Place } from './types'
 
+// Permanent storage (including bookmarks) does not make a review an all-day map pin.
+// Classify by the post, not its location: a lost campus card at a canteen is still a notice.
+export function generalPosts(...sources: CampusPost[][]) {
+  const result=new Map<string,CampusPost>()
+  for (const list of sources) for (const post of list) {
+    if (post.category==='general' && !result.has(post.id)) result.set(post.id,post)
+  }
+  return [...result.values()]
+}
+
 // A post's uniform key stays fixed until reroll; only its distance weight changes.
 export function createFeedPicker(random = Math.random) {
   const randomKeys = new Map<string,number>()

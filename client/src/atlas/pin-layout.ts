@@ -7,27 +7,36 @@ export function placeLabel(x: number, y: number, w: number, h: number, vw: numbe
   const left = x - w / 2, top = y - 9 - h
   if (x < 0 || x > vw || y < 0 || y > vh) return {dx: 0, dy: 0}
   const start = clamp(left, GAP, vw - w - GAP), firstY = clamp(top, GAP, vh - h - GAP)
-  let bx = start, by = firstY, cost = Infinity
+  let bx = start, by = firstY, cost = Infinity, gap = GAP
+  // Connect the pin to the edge facing the anchor, never through its own text.
+  // Prefer above, but switch sides before drawing a long leader across other cards.
   const tryLane = (row: number) => {
-    const lane = used.filter(b => row < b.bottom + GAP && row + h > b.top - GAP)
+    if (row < gap || row+h > vh-gap || (row < y+gap && row+h > y-gap)) return
+    const vertical = row > y ? (row-y-9)**2 + 18**2 : (row-top)**2
+    if (vertical >= cost) return
+    const lane = used.filter(b => row < b.bottom + gap && row + h > b.top - gap)
     const consider = (l: number) => {
-      if (l < GAP || l + w > vw - GAP || lane.some(b => l < b.right + GAP && l + w > b.left - GAP)) return
-      const score = (l - left) ** 2 + (row - top) ** 2
+      if (l < gap || l + w > vw - gap || lane.some(b => l < b.right + gap && l + w > b.left - gap)) return
+      const score = (l - left) ** 2 + vertical
       if (score < cost) { cost = score; bx = l; by = row }
     }
     consider(start)
-    for (const b of lane) { consider(b.left - w - GAP); consider(b.right + GAP) }
+    for (const b of lane) { consider(b.left - w - gap); consider(b.right + gap) }
   }
-  tryLane(firstY)
-  if (cost > 0) for (const b of used) {
-    const row = b.top - h - GAP
-    if (row >= GAP && (row - top) ** 2 < cost) tryLane(row)
+  function arrange() {
+    tryLane(firstY)
+    if (cost === 0) return
+    tryLane(y+9)
+    for (const b of used) {
+      tryLane(b.top-h-gap)
+      tryLane(b.bottom+gap)
+    }
   }
-  // A full day of classes can fill every lane above a northern court. Only
-  // then use the lower lanes rather than laying a second card over the first.
-  if (cost === Infinity) for (const b of used) {
-    const row = b.bottom + GAP
-    if (row+h <= vh-GAP && (row-top)**2 < cost) tryLane(row)
+  arrange()
+  // On a narrow screen reclaim the decorative gutter before overlapping a pin.
+  if (cost === Infinity) {
+    gap = 1
+    arrange()
   }
   used.push({left: bx, top: by, right: bx + w, bottom: by + h})
   return {dx: bx - left, dy: by - top}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { generalPosts } from '../atlas/recommendations'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import type {
   Commands,
@@ -72,14 +73,7 @@ const mapPlaces=computed(()=>{
   const pins=props.model.rows.flatMap(row=>row.place?.id.startsWith('pin:')?[row.place]:[])
   return pins.length ? socialPlaces.value.concat(pins) : socialPlaces.value
 })
-const mapPosts=computed(()=>{
-  if (!settings.posts) return []
-  const visible=new Map<string,CampusPost>()
-  for (const list of [mine.value,bookmarks.value,feed.value]) {
-    for (const post of list) if (!visible.has(post.id)) visible.set(post.id,post)
-  }
-  return [...visible.values()]
-})
+const mapPosts=computed(()=>settings.posts ? generalPosts(mine.value,bookmarks.value,feed.value) : [])
 watch(viewer, (current, previous) => {
   campusMapRef.value?.cancelPlan()
   props.actions.setViewer(current)
@@ -140,6 +134,9 @@ const pickDining = createDiningPicker()
 const dining = computed(() => settings.dining && props.model.remindersEnabled
   ? pickDining(props.model.date, props.model.time, props.model.places, diningPosts.value)
   : null)
+
+// The map and feed share one draw. Never send the full menu through the social layer.
+const recommendations=computed(()=>dining.value ? [dining.value.entry,...feed.value] : feed.value)
 
 const visibleRows = computed<Row[]>(() =>
   props.model.dataState === 'disconnected' ? [] : props.model.rows
@@ -372,7 +369,7 @@ function scopeMeta(row: Row): { label: string; detail: string; tone: Scope } {
     <DebugPanel v-if="debugOpen" :key="mapSession" :model="model" :actions="actions" :gps="gps" :address="address?.place" />
     <!-- #endif -->
 
-    <SocialDesk :key="mapSession" ref="socialRef" :places="socialPlaces" :feed="feed" :menus="diningPosts" :recent="recent" :dining="venueReviews" :mine="mine"
+    <SocialDesk :key="mapSession" ref="socialRef" :places="socialPlaces" :feed="recommendations" :menus="diningPosts" :recent="recent" :dining="venueReviews" :mine="mine"
       :review-counts="reviewCounts" :loading-reviews="loadingReviews" @venue="browse" @reroll="reroll(); refreshSocial()"
       :gps="gps" :address="address?.place" :map-error="mapError"
       :available="socialAvailable" :busy="socialBusy" :error="socialError"

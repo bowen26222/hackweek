@@ -1,5 +1,5 @@
 import { computed, onMounted, onUnmounted, reactive, readonly, ref, shallowRef, watch } from 'vue'
-import { createFeedPicker } from './recommendations.ts'
+import { createFeedPicker, generalPosts } from './recommendations.ts'
 import { postPlaceId, publicFix, type PostMap } from '../../server/post-location.ts'
 import { terrainHeight } from './campus-geo.ts'
 import { asset, jsonFrom } from './sources.ts'
@@ -187,7 +187,7 @@ export function useSocial(places: () => Place[], gps: CampusGPS) {
   const feed = computed(() => {
     const picks=pick.value(posts.value.filter(mapped), recent.value, known.value,
       gps.point.value ?? gps.approximate.value, !gps.point.value)
-    return picks.concat(managed.value)
+    return generalPosts(picks,managed.value)
   })
   const diningPosts = computed(() => reviews.value.concat(managed.value.filter(p=>p.category==='dining'))
     .filter(post => post.diningPlaceId && known.value.has(post.diningPlaceId)))
