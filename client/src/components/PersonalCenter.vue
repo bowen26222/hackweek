@@ -67,11 +67,12 @@ watch(()=>props.viewer,(_,previous)=>{
       <component :is="'button'" id="profile-back" type="button" @click="back">‹ 返回</component>
       <strong>{{ pages[page] }}</strong>
     </div>
-    <ProfileHome v-if="page==='home'" :model="model" :actions="actions" :gps="gps" :username="username" :busy="busy"
+    <ProfileHome v-if="page==='home'" :key="viewer ?? 'guest'" :model="model" :actions="actions" :gps="gps" :username="username" :busy="busy"
       :available="available" :error="error" :posts-count="mine.length" :liked-count="liked.length"
       :bookmark-count="bookmarks.length" @bookmarks="go('bookmarks')"
       :show-courses="settings.courses" :show-dining="settings.dining" :show-posts="settings.posts"
       @login="go('login')" @logout="emit('logout')" @retry="emit('retry')" @import="go(importPage())" @local="go('local')"
+      @refresh="model.schedule && viewer && !scheduleAccess ? go('grant') : actions.refresh()"
       @mine="go('mine')" @liked="go('liked')" @center="emit('center')" @timeline="emit('timeline')" @add="go('add')" @events="go('events')"
       @toggle-courses="emit('toggle','courses')" @toggle-dining="emit('toggle','dining')" @toggle-posts="emit('toggle','posts')" />
     <SocialAccount v-else-if="page==='login'||page==='grant'" :key="page" :authenticate="authenticate" :schedule="page==='grant'" @done="done" />
@@ -100,7 +101,7 @@ watch(()=>props.viewer,(_,previous)=>{
       <p v-if="!entries.length">{{page==='mine'?'还没有留言':page==='bookmarks'?'还没有收藏的留言':'暂时没有点赞记录'}}</p>
       <component v-for="post in entries" :key="post.id" :is="'button'" type="button" class="entry post-entry" @click="emit('post',post)">
         <small>{{ new Date(post.createdAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}) }} · {{post.likes}} 赞</small>
-        <strong>{{ names.get(post.diningPlaceId ?? post.placeId) }}</strong><span>{{post.content||'图片留言'}}</span>
+        <strong>{{ names.get(post.diningPlaceId ?? post.placeId) || '校园留言' }}</strong><span>{{post.content||'图片留言'}}</span>
       </component>
     </section>
   </SocialWindow>

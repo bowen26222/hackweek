@@ -77,6 +77,7 @@ async function proceed() {
       </template>
       <template v-else>
         <h2>已连接 · {{ connection.nickname }}</h2>
+        <p v-if="viewer && !noTerms">{{ model.schedule ? '导入后将替换本账号已保存的课表。' : '导入后课表将保存到当前账号。' }}</p>
         <div v-if="noTerms" class="sync-help" role="status">
           <strong>{{ refreshed ? '已刷新，仍未收到云端课表' : '授权成功，尚未上传课表' }}</strong>
           <p>请用同一账号在 Hustoday 的「设置 → 课表云同步」中上传课表，再刷新学期。</p>

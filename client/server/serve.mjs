@@ -313,12 +313,29 @@ async function bingyanImport(operation, query, { apiKey, fetchImpl, cli }) {
     if (error.code !== 'not_synced') throw error
     throw new HttpError(404, 'schedule_not_synced', '尚未上传课表。请在 Hustoday App 的「设置 → 课表云同步」上传学期课表，再刷新学期。')
   }
-  if (!Array.isArray(result?.days)) throw new HttpError(502, 'invalid_schedule', '未收到有效课表。')
-  const days = result.days.map(({ date, in_term, lessons, events }) => ({
-    date, in_term,
-    lessons: lessons.map(({ course, start_time, end_time, location }) => ({ course, start_time, end_time, location })),
-    events: events.map(({ name, start_time, end_time }) => ({ name, start_time, end_time })),
-  }))
+  // A partial or invalid upstream response must never replace the user's last good import.
+  const invalid = () => new HttpError(502, 'invalid_schedule', '课表日期不完整或记录格式异常，请重新同步。')
+  if (!Array.isArray(result?.days) || result.days.length !== 1 + (Date.parse(to) - Date.parse(from)) / 86400000) throw invalid()
+  const seen = new Set()
+  const entry = (item, lesson) => {
+    const title = lesson ? item?.course : item?.name
+    if (typeof title !== 'string' || !title.trim()) throw invalid()
+    const {start_time, end_time, location} = item
+    if (start_time && end_time) {
+      const clock = /^(?:[01]\d|2[0-3]):[0-5]\d/
+      if (typeof start_time !== 'string' || typeof end_time !== 'string' ||
+          !clock.test(start_time) || !clock.test(end_time) || start_time.slice(0,5) >= end_time.slice(0,5)) throw invalid()
+    }
+    if (lesson && location != null && typeof location !== 'string') throw invalid()
+    return lesson ? {course:title,start_time,end_time,location} : {name:title,start_time,end_time}
+  }
+  const days = result.days.map(day => {
+    if (!validDate(day?.date) || day.date < from || day.date > to || seen.has(day.date) ||
+        typeof day.in_term !== 'boolean' || !Array.isArray(day.lessons) || !Array.isArray(day.events)) throw invalid()
+    seen.add(day.date)
+    return {date:day.date, in_term:day.in_term,
+      lessons:day.lessons.map(item => entry(item,true)), events:day.events.map(item => entry(item,false))}
+  })
   return { nickname, days }
 }
 
@@ -441,9 +458,14 @@ function createHandler({ root, apiKey, fetchImpl, cli, community, publicOrigin, 
           if (request.method !== 'POST') throw new HttpError(405,'method_not_allowed','请使用 POST。')
           const service = getSocialService()
           const grant = service.scheduleGrant(request)
+          const importing = schedule[1] === 'schedule'
+          const revision = importing ? service.scheduleRevision(request) : null
           try {
             const result = await bingyanImport(schedule[1],searchParams,{apiKey:grant.token,fetchImpl})
             if (service.scheduleGrant(request) !== grant) throw new HttpError(403,'account_changed','课表授权已更新。')
+            if (importing) {
+              result.savedAt = service.saveSchedule(request,revision,searchParams.get('from'),searchParams.get('to'),result.days)
+            }
             sendJson(request,response,200,result)
           } catch (error) {
             if (error.status === 401 || error.code === 'insufficient_scope') grant.expires = 0
@@ -523,7 +545,7 @@ function createHandler({ root, apiKey, fetchImpl, cli, community, publicOrigin, 
 
 /**
  * Create an unlistened server. Social storage opens lazily on its first request.
- * Personal upstream responses are never cached or retained by this process.
+ * Only validated imports from an authenticated account are persisted, never the host's CLI data.
  */
 export function createServer(options = {}) {
   const {

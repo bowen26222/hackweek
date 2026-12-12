@@ -32,13 +32,13 @@ const stamp = new Intl.DateTimeFormat('zh-CN', {timeZone:'Asia/Shanghai', dateSt
         <span class="tag">{{ post ? isDining ? '餐饮分享' : '日常分享' : isDining ? '攻略摘编' : '校园摘编' }}</span>
         <span v-if="own">我发布的</span>
         <span v-if="post?.sentiment" class="tag">{{post.sentiment==='positive'?'好评':'差评'}}</span>
-        <span v-if="post?.archived">仅收藏可见</span>
+        <span v-if="post?.archived">已归档</span>
         <span v-if="post?.virtual && !own">模拟位置</span>
         <time v-if="post">{{ stamp.format(new Date(post.createdAt)) }}</time>
         <span v-if="guide?.meals">{{ guide.meals.join(' / ') }}</span>
         <time v-if="guide?.source.date" :datetime="guide.source.date">{{guide.source.edited?'更新于 ':''}}{{guide.source.date}}</time>
       </div>
-      <h2>{{ guide?.title ?? name }}</h2>
+      <h2>{{ guide?.title ?? name ?? '校园留言' }}</h2>
       <div v-if="guide" class="byline">
         <strong>{{name}}</strong>
         <a :href="guide.source.url" target="_blank" rel="noopener noreferrer">{{ guide.source.label }} ↗</a>
@@ -57,7 +57,7 @@ const stamp = new Intl.DateTimeFormat('zh-CN', {timeZone:'Asia/Shanghai', dateSt
           <component :is="'button'" type="button" class="social-btn" aria-haspopup="dialog" :disabled="!available || busy"
             @click="emit('login')">登录</component>
         </template>
-        <span v-else-if="own || post.archived">{{ post.likes }} 人觉得有用</span>
+        <span v-else-if="own || (post.archived && !post.liked)">{{ post.likes }} 人觉得有用</span>
         <component v-else :is="'button'" type="button" class="social-btn like" :data-like-post="post.id" :aria-pressed="post.liked"
           :disabled="!available || busy" @click="emit('like', post)">{{ post.liked ? '已赞' : '点赞' }} {{ post.likes }}</component>
         <component v-if="username" :is="'button'" type="button" class="social-btn bookmark" :data-bookmark-post="post.id" :aria-pressed="post.bookmarked"
@@ -65,7 +65,7 @@ const stamp = new Intl.DateTimeFormat('zh-CN', {timeZone:'Asia/Shanghai', dateSt
         <component v-if="!available" :is="'button'" type="button" class="social-btn" @click="emit('retry')">重连</component>
       </template>
       <component v-if="venue !== entry.placeId" :is="'button'" type="button" class="social-btn" @click="emit('locate',entry.placeId)">发布地</component>
-      <component :is="'button'" type="button" class="social-btn primary" :data-locate-social="venue" @click="emit('locate', venue)">地图定位</component>
+      <component v-if="name" :is="'button'" type="button" class="social-btn primary" :data-locate-social="venue" @click="emit('locate', venue)">地图定位</component>
     </footer>
   </SocialWindow>
 </template>

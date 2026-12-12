@@ -274,6 +274,7 @@ const POST_FIELDS = `p.id, p.place_id, p.dining_place_id, p.sentiment, p.virtual
   EXISTS(SELECT 1 FROM social_images i WHERE i.post_id = p.id) AS has_image,
   EXISTS(SELECT 1 FROM social_likes l WHERE l.post_id = p.id AND l.user_id = :viewer) AS liked,
   EXISTS(SELECT 1 FROM social_bookmarks b WHERE b.post_id = p.id AND b.user_id = :viewer) AS bookmarked`
+const HISTORY_FIELDS = `${POST_FIELDS},p.dining_place_id IS NULL AND p.created_at_ms<=:cutoff AS archived`
 
 function postView(row) {
   return {
@@ -346,6 +347,12 @@ export class SocialService {
         expires_at_ms INTEGER NOT NULL
       ) WITHOUT ROWID;
       CREATE INDEX IF NOT EXISTS social_login_expiry ON social_logins(expires_at_ms);
+      CREATE TABLE IF NOT EXISTS personal_data (
+        account_id INTEGER PRIMARY KEY REFERENCES social_accounts(id) ON DELETE CASCADE,
+        preferences TEXT,
+        revision INTEGER NOT NULL DEFAULT 0,
+        schedule TEXT
+      );
       CREATE TABLE IF NOT EXISTS personal_events (
         account_id INTEGER NOT NULL REFERENCES social_accounts(id) ON DELETE CASCADE,
         id TEXT NOT NULL, day TEXT NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL,
@@ -382,6 +389,7 @@ export class SocialService {
         PRIMARY KEY (post_id, user_id)
       );
       CREATE INDEX IF NOT EXISTS social_likes_day ON social_likes(created_at,post_id);
+      CREATE INDEX IF NOT EXISTS social_likes_user ON social_likes(user_id,created_at DESC,post_id);
       CREATE TRIGGER IF NOT EXISTS social_likes_increment
         AFTER INSERT ON social_likes
         BEGIN
@@ -416,6 +424,15 @@ export class SocialService {
     this.statements = {
       account: this.db.prepare(`INSERT INTO social_accounts (subject_hash, username, created_at)
         VALUES (?, ?, ?) ON CONFLICT(subject_hash) DO UPDATE SET username=excluded.username RETURNING id, username`),
+      preferences: this.db.prepare('SELECT preferences FROM personal_data WHERE account_id=?'),
+      savePreferences: this.db.prepare(`INSERT INTO personal_data(account_id,preferences) VALUES(:viewer,json_object(:name,json(:value)))
+        ON CONFLICT(account_id) DO UPDATE SET preferences=json_set(coalesce(preferences,'{}'),'$.'||:name,json(:value))`),
+      clearSchedule: this.db.prepare(`INSERT INTO personal_data(account_id,revision) VALUES(?,1)
+        ON CONFLICT(account_id) DO UPDATE SET revision=revision+1,schedule=NULL`),
+      schedule: this.db.prepare('SELECT schedule FROM personal_data WHERE account_id=?'),
+      revision: this.db.prepare('SELECT revision FROM personal_data WHERE account_id=?'),
+      saveSchedule: this.db.prepare(`INSERT INTO personal_data(account_id,revision,schedule) VALUES(?,1,?)
+        ON CONFLICT(account_id) DO UPDATE SET revision=revision+1,schedule=excluded.schedule WHERE revision=?`),
       events: this.db.prepare('SELECT id, day AS date, start, end, title, location AS locationRaw, place_id AS placeId FROM personal_events WHERE account_id=? ORDER BY day,start,id'),
       addEvent: this.db.prepare('INSERT INTO personal_events(day,start,end,title,location,place_id,account_id,id) VALUES(?,?,?,?,?,?,?,?)'),
       updateEvent: this.db.prepare('UPDATE personal_events SET day=?,start=?,end=?,title=?,location=?,place_id=? WHERE account_id=? AND id=?'),
@@ -429,17 +446,14 @@ export class SocialService {
       insertPost: this.db.prepare('INSERT INTO social_posts (id, author_id, place_id, content, created_at_ms, created_at, dining_place_id, virtual, sentiment) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'),
       insertImage: this.db.prepare('INSERT INTO social_images (post_id, jpeg) VALUES (?, ?)'),
       image: this.db.prepare(`SELECT i.jpeg FROM social_images i JOIN social_posts p ON p.id=i.post_id
-        WHERE p.id=? AND (p.created_at_ms>? OR p.dining_place_id IS NOT NULL OR
-          EXISTS(SELECT 1 FROM social_bookmarks b WHERE b.user_id=? AND b.post_id=p.id))`),
-      expireImages: this.db.prepare(`DELETE FROM social_images WHERE post_id IN (
-        SELECT p.id FROM social_posts p WHERE p.created_at_ms<=? AND p.dining_place_id IS NULL
-        AND NOT EXISTS(SELECT 1 FROM social_bookmarks b WHERE b.post_id=p.id))`),
-      postById: this.db.prepare(`SELECT id, author_id, created_at_ms, dining_place_id FROM social_posts WHERE id=?`),
+        WHERE p.id=:id AND (p.created_at_ms>:cutoff OR p.dining_place_id IS NOT NULL OR p.author_id=:viewer OR
+          EXISTS(SELECT 1 FROM social_likes l WHERE l.user_id=:viewer AND l.post_id=p.id) OR
+          EXISTS(SELECT 1 FROM social_bookmarks b WHERE b.user_id=:viewer AND b.post_id=p.id))`),
       insertBookmark: this.db.prepare('INSERT OR IGNORE INTO social_bookmarks(user_id,post_id,saved_ms) VALUES(?,?,?)'),
       deleteBookmark: this.db.prepare('DELETE FROM social_bookmarks WHERE user_id=? AND post_id=?'),
       insertLike: this.db.prepare('INSERT OR IGNORE INTO social_likes (post_id, user_id, created_at) VALUES (?, ?, ?)'),
       deleteLike: this.db.prepare('DELETE FROM social_likes WHERE post_id = ? AND user_id = ?'),
-      post: this.db.prepare(`SELECT ${POST_FIELDS} FROM social_posts p WHERE p.id=:id`),
+      post: this.db.prepare(`SELECT ${HISTORY_FIELDS} FROM social_posts p WHERE p.id=:id`),
       feed: this.db.prepare(`
         WITH today AS (
           SELECT post_id,count(*) AS votes FROM social_likes WHERE created_at>=:midnight GROUP BY post_id
@@ -460,11 +474,11 @@ export class SocialService {
         sum(sentiment='negative') AS negative FROM social_posts WHERE dining_place_id IS NOT NULL GROUP BY dining_place_id`),
       reviews: this.db.prepare(`SELECT ${POST_FIELDS} FROM social_posts p WHERE p.dining_place_id=:venue
         ORDER BY p.created_at_ms DESC,p.id`),
-      liked: this.db.prepare(`SELECT ${POST_FIELDS} FROM social_likes l JOIN social_posts p ON p.id=l.post_id
-        WHERE l.user_id=:viewer AND p.created_at_ms>:cutoff ORDER BY l.created_at DESC,p.id`),
-      mine: this.db.prepare(`SELECT ${POST_FIELDS} FROM social_posts p
-        WHERE p.author_id=:viewer AND p.created_at_ms>:cutoff ORDER BY p.created_at_ms DESC,p.id`),
-      bookmarks: this.db.prepare(`SELECT ${POST_FIELDS},p.dining_place_id IS NULL AND p.created_at_ms<=:cutoff AS archived
+      liked: this.db.prepare(`SELECT ${HISTORY_FIELDS} FROM social_likes l JOIN social_posts p ON p.id=l.post_id
+        WHERE l.user_id=:viewer ORDER BY l.created_at DESC,p.id`),
+      mine: this.db.prepare(`SELECT ${HISTORY_FIELDS} FROM social_posts p
+        WHERE p.author_id=:viewer ORDER BY p.created_at_ms DESC,p.id`),
+      bookmarks: this.db.prepare(`SELECT ${HISTORY_FIELDS}
         FROM social_bookmarks b JOIN social_posts p ON p.id=b.post_id
         WHERE b.user_id=:viewer ORDER BY b.saved_ms DESC,p.id`),
     }
@@ -518,6 +532,44 @@ export class SocialService {
     const events = this.statements.events.all(owner.id)
     for (const event of events) if (event.placeId === null) delete event.placeId
     return {status:200,payload:{events}}
+  }
+
+  scheduleRevision(request) {
+    return this.statements.revision.get(this.personalSession(request).id)?.revision ?? 0
+  }
+
+  saveSchedule(request, revision, from, to, days) {
+    const owner = this.personalSession(request)
+    const savedAt = this.timestamp()
+    // A clear or a newer import can finish while this request is waiting on Hustoday.
+    const snapshot = JSON.stringify({from,to,days,savedAt})
+    if (!this.statements.saveSchedule.run(owner.id,snapshot,revision).changes) {
+      throw new SocialError(409,'schedule_changed','课表已更改，请重新打开后再同步。')
+    }
+    return savedAt
+  }
+
+  savedSchedule(request, clear) {
+    if (request.method !== 'POST') throw new SocialError(405,'method_not_allowed','请使用 POST。',{allow:'POST'})
+    const owner = this.personalSession(request)
+    if (clear) {
+      this.statements.clearSchedule.run(owner.id)
+      return {status:200,payload:{schedule:null}}
+    }
+    const stored = this.statements.schedule.get(owner.id)?.schedule
+    return {status:200,payload:{schedule:stored ? {...JSON.parse(stored),nickname:owner.username} : null}}
+  }
+
+  async savePreferences(request) {
+    if (request.method !== 'POST') throw new SocialError(405,'method_not_allowed','请使用 POST。',{allow:'POST'})
+    this.personalSession(request)
+    const input = await readJson(request)
+    const owner = this.personalSession(request)
+    if (!['courses','dining','posts'].includes(input?.name) || typeof input.value !== 'boolean') {
+      throw new SocialError(400,'invalid_preference','无效的显示设置。')
+    }
+    this.statements.savePreferences.run({viewer:owner.id,name:input.name,value:JSON.stringify(input.value)})
+    return {status:200,payload:{name:input.name,value:input.value}}
   }
 
   scheduleGrant(request) {
@@ -597,6 +649,7 @@ export class SocialService {
     return { status:200, headers, payload:{
       username:account?.username ?? null, viewer:account?.viewer ?? null,
       scheduleAccess:(this.grants.get(account?.viewer)?.expires ?? 0)>now,
+      preferences:account ? JSON.parse(sql.preferences.get(viewer)?.preferences ?? '{}') : {},
       posts:sql.feed.all({...range,midnight}).map(postView),
       nearby:params?.get('nearby')==='1' ? sql.nearby.all(range).map(postView) : [],
       dining:sql.dining.all({viewer}).map(postView), reviewCounts, venue,
@@ -624,11 +677,8 @@ export class SocialService {
       }
       const venue = this.classifyDining(input.placeId, input.content)
       this.statements.insertPost.run(id, session.id, input.placeId, input.content, now, createdAt, venue, Number(input.virtual),venue ? sentimentOf(input.content) : null)
-      if (input.image) {
-        this.statements.expireImages.run(now-FEED_WINDOW_MS)
-        this.statements.insertImage.run(id, input.image)
-      }
-      return this.statements.post.get({viewer:session.id,id})
+      if (input.image) this.statements.insertImage.run(id, input.image)
+      return this.statements.post.get({viewer:session.id,id,cutoff:now-FEED_WINDOW_MS})
     })
     return { status: 201, payload: { post: postView(row) } }
   }
@@ -640,11 +690,10 @@ export class SocialService {
 
     const row = this.transaction(() => {
       const session = this.session(request, true)
-      const target = this.statements.postById.get(id)
-      if (!target || (!target.dining_place_id && target.created_at_ms<=now-FEED_WINDOW_MS)) {
-        throw new SocialError(404, 'not_found', '留言已过期。')
-      }
-      if (Number(target.author_id) === session.id) {
+      const key = {viewer:session.id,id,cutoff:now-FEED_WINDOW_MS}
+      const target = this.statements.post.get(key)
+      if (!target || (target.archived && !target.liked)) throw new SocialError(404,'not_found','留言已过期。')
+      if (target.own) {
         throw new SocialError(403, 'self_like_forbidden', '不能给自己的动态点赞。')
       }
       if (liked) {
@@ -652,7 +701,7 @@ export class SocialService {
       } else {
         this.statements.deleteLike.run(id, session.id)
       }
-      return this.statements.post.get({viewer:session.id,id})
+      return this.statements.post.get(key)
     })
     return { status: 200, payload: { post: postView(row) } }
   }
@@ -664,18 +713,20 @@ export class SocialService {
     return this.transaction(()=>{
       const {id:viewer}=this.session(request,true)
       const sql=this.statements, now=this.timestamp()
-      const row=sql.post.get({viewer,id})
-      const expired=row && !row.dining_place_id && Date.parse(row.created_at)<=now-FEED_WINDOW_MS
-      if (!row || (expired && !row.bookmarked)) throw new SocialError(404,'not_found','留言已过期。')
+      const row=sql.post.get({viewer,id,cutoff:now-FEED_WINDOW_MS})
+      if (!row || (row.archived && !row.bookmarked && !row.own && !row.liked)) throw new SocialError(404,'not_found','留言已过期。')
       if (input.bookmarked) sql.insertBookmark.run(viewer,id,now)
       else sql.deleteBookmark.run(viewer,id)
       row.bookmarked=input.bookmarked
-      row.archived=expired
       return {status:200,payload:{post:postView(row)}}
     })
   }
 
   async handle(request, pathname, searchParams) {
+    if (pathname === '/api/social/preferences') return this.savePreferences(request)
+    if (pathname === '/api/social/schedule/saved' || pathname === '/api/social/schedule/clear') {
+      return this.savedSchedule(request,pathname.endsWith('/clear'))
+    }
     if (pathname === '/api/social/events' || pathname === '/api/social/events/remove') {
       return this.personalEvents(request, pathname.endsWith('/remove'))
     }
@@ -701,7 +752,7 @@ export class SocialService {
       if (!['GET', 'HEAD'].includes(request.method)) {
         throw new SocialError(405, 'method_not_allowed', '图片只支持读取。', { allow: 'GET, HEAD' })
       }
-      const row = this.statements.image.get(photo[1], this.timestamp()-FEED_WINDOW_MS, this.session(request)?.id ?? 0)
+      const row = this.statements.image.get({id:photo[1],cutoff:this.timestamp()-FEED_WINDOW_MS,viewer:this.session(request)?.id ?? 0})
       if (!row) throw new SocialError(404, 'not_found', '图片不存在或已过期。')
       return { status: 200, image: row.jpeg }
     }

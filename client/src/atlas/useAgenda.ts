@@ -2,7 +2,7 @@ import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import { coursePlaceIds, projectDay, validateCatalog, validateDay, validateFixtures } from './domain'
 import { usePlanner } from './planner'
 import { atBeijing, beijingParts, DemoClock } from './clock'
-import { asset, authorizeBingyan, bridgeAvailable, fetchSchedule, jsonFrom, readBingyanDay, readProfile, ScheduleNotSynced, SourceError } from './sources'
+import { asset, authorizeBingyan, bridgeAvailable, clearSchedule, fetchSchedule, jsonFrom, readBingyanDay, readProfile, savedSchedule, ScheduleNotSynced, SourceError } from './sources'
 import type { Catalog, Commands, DataState, DayRecord, Fault, Fixtures, Projection, ScreenModel } from './types'
 
 const EMPTY:Projection={rows:[],bubbles:[]}
@@ -58,7 +58,7 @@ export function useAgenda() {
       syncTime(false)
     }
   }
-  const stamp=()=>{const p=beijingParts(Date.now());return `${p.date} ${p.time}`}
+  const stamp=(ms=Date.now())=>{const p=beijingParts(ms);return `${p.date} ${p.time}`}
   function accept(record:DayRecord, at:string) { day.value=record;fetchedAt.value=at;state.value=record.inTerm?'ready':'no-term';message.value=record.inTerm?'':'该日期没有已同步学期覆盖。' }
   // #ifndef CAMPUS_RELEASE
   async function load() {
@@ -161,6 +161,7 @@ export function useAgenda() {
       // #endif
       catalog.value=c
       reset()
+      if (planner.viewer.value) void accountSchedule(planner.viewer.value,'restore')
     } catch {
       if(!disposed){state.value='error';message.value='校园数据加载失败，请稍后重试。'}
     }
@@ -174,13 +175,43 @@ export function useAgenda() {
     else accept(record,fetchedAt.value)
   }
 
+  async function accountSchedule(viewer:string,operation:'restore'|'clear') {
+    if (!catalog.value) return
+    cancel()
+    const ticket=revision, client=new AbortController()
+    pending=client
+    state.value='loading'
+    message.value=operation==='clear' ? '正在清除课表…' : '正在读取已保存的课表…'
+    const timeout=window.setTimeout(()=>client.abort(),10000)
+    try {
+      if (operation==='clear') {
+        await clearSchedule(viewer,client.signal)
+        if (ticket===revision) reset()
+      } else {
+        const saved=await savedSchedule(viewer,catalog.value,client.signal)
+        if (ticket!==revision) return
+        if (saved) applySchedule(saved)
+        else reset()
+      }
+    } catch {
+      if (ticket!==revision) return
+      state.value=operation==='clear'?'cached':'error'
+      message.value=operation==='clear'?'未能确认清除结果，请重新打开查看。':'未能读取已保存的课表，请重试。'
+    } finally {
+      clearTimeout(timeout)
+      if (pending===client) pending=undefined
+    }
+  }
   async function importSchedule(from:string,to:string,viewer?:string) {
     if (!catalog.value) throw new Error('校园数据还未加载，请稍后重试。')
+    if ((viewer ?? null)!==planner.viewer.value) throw new Error('登录账号已更换，请重新打开课表。')
     cancel()
     const ticket=revision, client=new AbortController()
     pending=client
     const next=await fetchSchedule(from,to,catalog.value,client.signal,viewer)
-    if (disposed || ticket!==revision) return
+    if (ticket===revision) applySchedule(next)
+  }
+  function applySchedule(next:Awaited<ReturnType<typeof fetchSchedule>>) {
     const selected=timetable.value && next.records.has(date.value) ? date.value : undefined
     // Commit all days at once; invalid or interrupted downloads leave the current agenda intact.
     const keepPreview=previewing.value && selected!==undefined && nick.value===next.nickname
@@ -189,9 +220,9 @@ export function useAgenda() {
     if(!keepPreview) resetClock()
     timetable.value=next;nick.value=next.nickname
     const current=beijingParts(Date.now()).date
-    date.value=selected ?? (next.records.has(current) ? current : next.summary.dates[0] ?? from)
+    date.value=selected ?? (next.records.has(current) ? current : next.summary.dates[0] ?? next.summary.from)
     syncTime(false)
-    accept(next.records.get(date.value)!,stamp())
+    accept(next.records.get(date.value)!,stamp(next.savedAt))
   }
   async function refreshSchedule() {
     const old=timetable.value
@@ -202,7 +233,7 @@ export function useAgenda() {
     } catch (error) {
       if(old!==timetable.value) return
       if(error instanceof SourceError && [401,403].includes(error.status)) {
-        purgeSession();state.value='expired';message.value='请重新授权后导入课表。'
+        state.value='cached';message.value='已保留上次导入的课表。如需同步，请在个人中心重新授权。'
       } else {
         state.value='cached'
         message.value=error instanceof ScheduleNotSynced ? `${error.message} 正在显示上次导入的课表。` : '同步失败，保留上次导入的课表。'
@@ -302,14 +333,16 @@ export function useAgenda() {
   }
   const actions:Commands={
     authorize:authorizeBingyan,importSchedule,
+    clearSchedule(){
+      if (timetable.value?.viewer) void accountSchedule(timetable.value.viewer,'clear')
+      else reset()
+    },
     setViewer(viewer) {
       if (planner.viewer.value===viewer) return
       planner.viewer.value=viewer
       selection.value=[]
-      // #ifndef CAMPUS_RELEASE
-      if (source.value==='demo' && scenarioId.value!==PERSONAL_SCENARIO) {cancel();return}
-      // #endif
       reset()
+      if (viewer) void accountSchedule(viewer,'restore')
     },
     reloadEvents(){void planner.update('list')},
     async saveEvent(input){
@@ -326,6 +359,7 @@ export function useAgenda() {
     refresh(){
       if(!catalog.value) void init()
       else if(timetable.value) void refreshSchedule()
+      else if(planner.viewer.value && state.value==='error') void accountSchedule(planner.viewer.value,'restore')
       // #ifndef CAMPUS_RELEASE
       else void load()
       // #endif

@@ -31,7 +31,7 @@ Web 的「我的位置」使用浏览器 Geolocation API。主动开启或打开
 - [个人资料：`GET /v1/me`](https://open.bingyan.net/docs/reference/profile/getProfile)，权限 `profile:self:read`。昵称用于确认连接的是谁；头像、专业、校区均可能缺失。此响应未提供可作为本产品账号主键的稳定 ID，昵称不是身份凭据，默认校区也不是课程位置。
 - [每日课表：`GET /v1/schedule/days`](https://open.bingyan.net/docs/reference/schedule/listScheduleDays)，权限 `schedule:self:read`。`lessons` 给出课程时间和文字地点；`events` 是已同步的个人日程，但公开响应示例没有独立地点字段。不能仅凭这份数据给每条日程落点。
 - 接口读取 **Hustoday 最近同步到云端的版本**，不保证等于手机端最新数据，也不反映节假日调休。在产品中标注「上次成功获取时间」，不能将其称为「教务最后更新时间」。
-- 按「用户会话、日期、作息表」隔离缓存。未授权不读取个人课表；失效时要求重新连接；切换账号或退出时清除对应缓存。不在客户端包、URL 或日志暴露令牌、API Key 或完整个人课表。
+- 登录后按平台账号保存最近一次成功导入的课表，重开时从应用服务恢复。仅导入和更新访问上游。切换账号或退出时清空当前视图，不删除账号记录。不在客户端包、URL 或日志暴露令牌、API Key 或完整个人课表。
 
 ## 开工前需要验证的两件事
 

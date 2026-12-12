@@ -32,7 +32,7 @@ export interface ScreenModel extends Projection {
 }
 export interface Commands {
   authorize(refreshTerms?:boolean,viewer?:string):Promise<BingyanConnection>; importSchedule(from:string,to:string,viewer?:string):Promise<void>
-  setViewer(viewer:string|null):void
+  setViewer(viewer:string|null):void; clearSchedule():void
   saveEvent(input:EventInput):Promise<boolean>; removeEvent(event:PersonalEvent):Promise<boolean>
   reloadEvents():void; eventDate(date:string):void
   time(value:string):void; date(value:string):void; play():void; speed(value:number):void; fault(value:Fault):void;

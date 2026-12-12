@@ -7,14 +7,14 @@ const props = defineProps<{
   postsCount:number; likedCount:number; bookmarkCount:number; showCourses:boolean; showDining:boolean; showPosts:boolean
 }>()
 const emit = defineEmits<{
-  login:[]; logout:[]; import:[]; local:[]; mine:[]; liked:[]; timeline:[]; center:[]; retry:[]
+  login:[]; logout:[]; import:[]; local:[]; mine:[]; liked:[]; timeline:[]; center:[]; retry:[]; refresh:[]
   toggleCourses:[]; toggleDining:[]; togglePosts:[]; add:[]; events:[]; bookmarks:[]
 }>()
 const {active,point,message} = props.gps
 const confirmClear = ref(false)
 function clear() {
   if (!confirmClear.value) { confirmClear.value=true;return }
-  props.actions.reset()
+  props.actions.clearSchedule()
   confirmClear.value=false
 }
 </script>
@@ -63,8 +63,8 @@ function clear() {
         <component v-if="model.source==='demo' && ['disconnected','expired'].includes(model.dataState)" :is="'button'" type="button" @click="actions.reconnect()">重新连接</component>
         <!-- #endif -->
         <component v-if="model.source==='live' && ['disconnected','expired'].includes(model.dataState)" :is="'button'" type="button" @click="emit('import')">重新连接</component>
-        <component v-else-if="model.schedule || model.fetchedAt" :is="'button'" type="button" id="btn-refresh" :disabled="model.dataState==='loading'" @click="actions.refresh()">{{model.dataState==='loading'?'刷新中…':'刷新课表'}}</component>
-        <component v-if="model.source==='live' && (model.schedule || model.fetchedAt)" :is="'button'" type="button" id="btn-disconnect" @click="clear">{{confirmClear?'确认清除':'清除课表'}}</component>
+        <component v-else-if="model.schedule || model.fetchedAt || model.dataState==='error'" :is="'button'" type="button" id="btn-refresh" :disabled="model.dataState==='loading'" @click="emit('refresh')">{{model.dataState==='loading'?'刷新中…':'刷新课表'}}</component>
+        <component v-if="model.source==='live' && (model.schedule || model.fetchedAt)" :is="'button'" type="button" id="btn-disconnect" :disabled="model.dataState==='loading'" @click="clear">{{confirmClear?'确认清除':'清除课表'}}</component>
         <component v-if="confirmClear" :is="'button'" type="button" @click="confirmClear=false">取消</component>
       </div>
     </section>

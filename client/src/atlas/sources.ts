@@ -68,11 +68,23 @@ export function convertSchedule(days:ApiDay[],from:string,to:string,catalog:Cata
   return {records,summary}
 }
 
+interface ImportResult { nickname:string; days:ApiDay[]; savedAt?:number }
+
 export async function fetchSchedule(from:string,to:string,catalog:Catalog,signal:AbortSignal,viewer?:string) {
   const query=new URLSearchParams({from,to})
-  const {nickname,days}=await requestImport<{nickname:string;days:ApiDay[]}>(`schedule?${query}`,signal,viewer)
-  return {nickname,viewer,...convertSchedule(days,from,to,catalog)}
+  const {nickname,days,savedAt}=await requestImport<ImportResult>(`schedule?${query}`,signal,viewer)
+  return {nickname,viewer,savedAt,...convertSchedule(days,from,to,catalog)}
 }
+
+export async function savedSchedule(viewer:string,catalog:Catalog,signal:AbortSignal) {
+  type Snapshot = ImportResult & {from:string;to:string}
+  const {schedule}=await requestImport<{schedule:Snapshot|null}>('saved',signal,viewer)
+  if (!schedule) return
+  const {nickname,days,from,to,savedAt}=schedule
+  return {nickname,viewer,savedAt,...convertSchedule(days,from,to,catalog)}
+}
+
+export const clearSchedule = (viewer:string, signal:AbortSignal) => requestImport('clear',signal,viewer)
 
 export async function readBingyanDay(date:string, catalog:Catalog, signal:AbortSignal):Promise<DayRecord> {
   const response=await jsonFrom(`/api/day?date=${encodeURIComponent(date)}`,signal) as {days:ApiDay[]}

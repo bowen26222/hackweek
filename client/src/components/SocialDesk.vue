@@ -304,7 +304,7 @@ defineExpose({ open, close })
           <component :is="'button'" type="button" class="social-btn primary" :disabled="!canPublish" @click="submit">
             {{ busy ? '提交中…' : '发布留言' }}
           </component>
-          <span class="social-note">日常分享保留 7 天 · 餐饮点评长期保留</span>
+          <span class="social-note">日常分享公开 7 天 · 餐饮点评长期公开</span>
         </div>
       </component>
 

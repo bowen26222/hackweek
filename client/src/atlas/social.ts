@@ -1,4 +1,4 @@
-import { computed, onMounted, onUnmounted, readonly, ref, shallowRef, watch } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, readonly, ref, shallowRef, watch } from 'vue'
 import { createFeedPicker } from './recommendations.ts'
 import { postPlaceId, publicFix, type PostMap } from '../../server/post-location.ts'
 import { terrainHeight } from './campus-geo.ts'
@@ -47,8 +47,10 @@ function isPost(value: unknown): value is CampusPost {
 
 export type LoginChallenge = Extract<BingyanConnection,{status:'pending'}> & {retryAfter:number}
 export type ReviewCounts = Record<string,{positive:number;negative:number}>
+type Preferences = Record<'courses'|'dining'|'posts',boolean>
 type Reply = {
   username?: unknown; viewer?: unknown; scheduleAccess?: boolean; posts?: unknown; dining?: unknown
+  preferences?: Partial<Preferences>
   mine?: unknown; liked?:unknown; post?: unknown; error?: { message?: string }; nearby?: unknown
   bookmarks?:unknown; reviews?:unknown; reviewCounts?:ReviewCounts; venue?:string
 } & Partial<LoginChallenge>
@@ -58,6 +60,7 @@ async function requestJson(controller: AbortController, path: string, method: 'G
   try {
     const response = await fetch(`/api/social/${path}`, {
       method, credentials: 'same-origin', mode: 'same-origin', cache: 'no-store',
+      keepalive: path === 'preferences',
       signal: controller.signal,
       headers: {
         ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
@@ -177,9 +180,32 @@ export function useSocial(places: () => Place[], gps: CampusGPS) {
   const feed = computed(() => pick.value(posts.value.filter(mapped), recent.value, known.value,
     gps.point.value ?? gps.approximate.value, !gps.point.value))
   const diningPosts = computed(() => reviews.value.filter(post => post.diningPlaceId && known.value.has(post.diningPlaceId)))
-  const mine = computed(() => own.value.filter(mapped))
-  const likedPosts = computed(() => likes.value.filter(mapped))
-  const bookmarks = computed(() => saved.value.filter(mapped))
+  // An older post still belongs in the account history if the map no longer contains its building.
+  const defaults:Preferences={courses:true,dining:true,posts:true}
+  const settings = reactive({...defaults})
+  const saving = new Set<keyof Preferences>()
+  function loadPreferences(preferences?:Partial<Preferences>) {
+    saving.clear()
+    Object.assign(settings,defaults,preferences)
+  }
+  async function toggle(name:keyof Preferences) {
+    const owner = viewer.value
+    if (saving.has(name)) return
+    const value = !settings[name]
+    settings[name] = value
+    if (!owner) return
+    saving.add(name)
+    try {
+      await requestJson(new AbortController(),'preferences','POST',{name,value},owner)
+    } catch {
+      if (owner !== viewer.value) return
+      settings[name] = !value
+      error.value = '显示设置保存失败，请重试。'
+      reloadFeed()
+    } finally {
+      if (owner === viewer.value) saving.delete(name)
+    }
+  }
   const username = ref<string|null>(null)
   const viewer = ref<string|null>(null)
   const available = ref(false)
@@ -212,6 +238,7 @@ export function useSocial(places: () => Place[], gps: CampusGPS) {
     }
     if (viewer.value !== data.viewer || !available.value) error.value = ''
     if (viewer.value !== data.viewer) {
+      loadPreferences(data.preferences)
       reroll()
       venueReviews.value=[]
       queued=true
@@ -297,7 +324,7 @@ export function useSocial(places: () => Place[], gps: CampusGPS) {
       } else {
         for (const list of [posts,nearby,reviews,own,likes,saved,venueReviews]) {
           const index = list.value.findIndex(item=>item.id===post.id)
-          const belongs = list===saved ? post.bookmarked : list===likes ? post.liked && !post.archived : undefined
+          const belongs = list===saved ? post.bookmarked : list===likes ? post.liked : undefined
           if (index>=0) {
             if (belongs===false) list.value.splice(index,1)
             else list.value[index]=post
@@ -310,6 +337,7 @@ export function useSocial(places: () => Place[], gps: CampusGPS) {
       if (cause instanceof ServiceUnavailable) available.value = false
       if (cause instanceof LoginRequired) {
         username.value = viewer.value = null
+        loadPreferences()
         scheduleAccess.value = false
         saved.value = []
         nearby.value = []
@@ -373,7 +401,7 @@ export function useSocial(places: () => Place[], gps: CampusGPS) {
     window.removeEventListener('online', poll)
   })
 
-  return { feed, recent, diningPosts, mine, likedPosts, bookmarks, bookmark, reroll, browse, venueReviews, reviewCounts, loadingReviews, planPlace,
+  return { feed, recent, diningPosts, mine:own, likedPosts:likes, bookmarks:saved, bookmark, reroll, browse, venueReviews, reviewCounts, loadingReviews, planPlace, settings, toggle,
     scheduleAccess, socialPlaces, address, mapError, username:readonly(username), viewer:readonly(viewer), authenticate, logout,
     available: readonly(available), busy: readonly(busy), error, publish, like, refresh }
 }

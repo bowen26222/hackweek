@@ -396,6 +396,99 @@ test('schedule consent is session-specific, cannot change accounts and never use
   assert.equal((await alice.feed()).json().username,'同名')
 })
 
+test('saved timetable, activity and preferences follow the account without replaying an upstream grant',async t=>{
+  const site=await fixture(t)
+  let now=INITIAL_TIME, reads=0
+  const date='2026-12-12', end='2026-12-13'
+  const lesson={course:'测试光学',start_time:'08:00',end_time:'09:20',location:'东九楼'}
+  const first={date,in_term:true,lessons:[lesson],events:[{name:'班会',start_time:'15:00',end_time:'16:00'}]}
+  const last={date:end,in_term:false,lessons:[],events:[]}
+  const valid=[first,last]
+  let days=valid, onRead
+  const options={community:true,now:()=>now,fetchImpl:async url=>{
+    reads++
+    if (url.endsWith('/me')) return Response.json({nickname:'同名'})
+    onRead?.()
+    return Response.json({days:await days})
+  }}
+  let server=await runningServer(t,site,options)
+  const user=server.browser()
+  async function grant(browser,headers) {
+    const {userCode}=(await browser.request('/api/social/bingyan/schedule',{method:'POST',headers})).json()
+    Object.assign(server.grants.get(userCode),{error:null,claims:{sub:'stable-a',nickname:'同名'}})
+    return {'X-Campus-Viewer':(await browser.check(userCode,headers)).json().viewer}
+  }
+  const headers=await grant(user)
+  const path='/api/social/schedule/'
+  const sync=`schedule?from=${date}&to=${end}`
+  const post=(u,headers,route,body)=>u.request('/api/social/'+route,{method:'POST',headers,body})
+  const schedule=(u,h,op='saved')=>post(u,h,'schedule/'+op)
+  const settings=(name,value)=>post(user,headers,'preferences',{name,value})
+  assert.equal((await schedule(user,headers)).json().schedule,null)
+  assert.equal((await user.request(path+'saved',{method:'POST'})).status,401)
+  assert.equal((await user.request(path+'saved',{method:'POST',headers,origin:false})).status,403)
+  assert.equal((await schedule(user,headers,sync)).status,200)
+  const snapshot={from:date,to:end,days:valid,nickname:'同名',savedAt:now}
+  const restored=await schedule(server.browser(user.cookie),headers)
+  assert.equal(restored.headers['cache-control'],'no-store')
+  assert.deepEqual(restored.json().schedule,snapshot)
+  assert.doesNotMatch(restored.text,/server-access|server-refresh/)
+  assert.doesNotMatch((await user.feed()).text,/测试光学|班会/)
+  for (days of [[first],[first,first],[last,{...first,date:'2026-12-14'}],
+    [last,{...first,lessons:[{...lesson,end_time:'07:30'}]}],[last,{...first,events:null}]]) {
+    assert.equal((await schedule(user,headers,sync)).status,502)
+    assert.deepEqual((await schedule(user,headers)).json().schedule,snapshot)
+  }
+  days=valid
+  assert.equal((await settings('courses',false)).status,200)
+  assert.equal((await settings('posts',false)).status,200)
+  assert.equal((await settings('location',true)).status,400)
+  assert.equal((await settings('posts','false')).status,400)
+  const plan={date,title:'晚自习',start:'19:00',end:'20:00',locationRaw:'东九楼'}
+  assert.equal((await post(user,headers,'events',plan)).status,200)
+  const stopAt=reads
+  now+=3600000
+  assert.equal((await schedule(user,headers,sync)).status,403)
+  assert.deepEqual((await schedule(user,headers)).json().schedule,snapshot)
+  await server.close()
+  server=await runningServer(t,site,options)
+  const reopened=server.browser(user.cookie)
+  assert.deepEqual((await schedule(reopened,headers)).json().schedule,snapshot)
+  assert.deepEqual((await reopened.feed()).json().preferences,{courses:false,posts:false})
+  await reopened.logout()
+  assert.equal((await schedule(server.browser(user.cookie),headers)).status,401)
+  const peer=await server.member('同名',undefined,'stable-b')
+  const peerFeed=(await peer.feed()).json()
+  const peerHeaders={'X-Campus-Viewer':peerFeed.viewer}
+  assert.deepEqual(peerFeed.preferences,{})
+  assert.equal((await schedule(peer,peerHeaders)).json().schedule,null)
+  assert.equal((await schedule(peer,headers,'clear')).status,401)
+  now+=30*86400000
+  const back=await server.member('新昵称',undefined,'stable-a')
+  const backFeed=(await back.feed()).json()
+  const h={'X-Campus-Viewer':backFeed.viewer}
+  assert.equal(backFeed.scheduleAccess,false)
+  assert.deepEqual(backFeed.preferences,{courses:false,posts:false})
+  assert.deepEqual((await schedule(back,h)).json().schedule,{...snapshot,nickname:'新昵称'})
+  assert.equal(reads,stopAt)
+  assert.equal((await schedule(back,h,'clear')).status,200)
+  assert.equal((await schedule(back,h)).json().schedule,null)
+  assert.equal((await back.request('/api/social/events',{headers:h})).json().events[0].title,plan.title)
+  assert.deepEqual((await back.feed()).json().preferences,backFeed.preferences)
+
+  // An in-flight response must not restore a snapshot after another device cleared it.
+  const signed=await grant(back,h)
+  const pending=Promise.withResolvers(), started=Promise.withResolvers()
+  onRead=started.resolve
+  days=pending.promise
+  const late=schedule(back,signed,sync)
+  assert.equal(await Promise.race([started.promise,late.then(result=>result.status)]),undefined)
+  assert.equal((await schedule(back,h,'clear')).status,200)
+  pending.resolve(valid)
+  assert.equal((await late).status,409)
+  assert.equal((await schedule(back,h)).json().schedule,null)
+})
+
 test('manual events are private, editable across sessions and independent of synced lessons',async t=>{
   const site = await fixture(t)
   const server = await runningServer(t,site)
@@ -714,7 +807,9 @@ test('one daily top-five pick plus the three nearest distinct posts, with Beijin
   assert.deepEqual((await viewer.feed()).json().posts.map(p=>p.id),[b.id])
   now += 7*86400000
   assert.deepEqual((await viewer.feed('?nearby=1')).json().nearby,[])
-  assert.deepEqual((await (await server.member('同学1')).feed()).json().mine,[])
+  const history=(await (await server.member('同学1')).feed()).json().mine
+  assert.deepEqual(history.map(p=>p.id),[duplicateAuthor.id,a.id])
+  assert.ok(history.every(p=>p.archived))
 })
 
 test('recent messages from a busy building remain browsable for seven days without GPS', async t=>{
@@ -736,7 +831,7 @@ test('recent messages from a busy building remain browsable for seven days witho
   assert.deepEqual(await browse(await server.member('Reader')),ids.slice(0,-1))
 })
 
-test('only collectors retain expired text and pictures; bookmarks are private, reversible and independent of likes',async t=>{
+test('private post, like and bookmark history survive a year and a restart without extending the public feed',async t=>{
   let now=INITIAL_TIME
   const site=await fixture(t)
   let server=await runningServer(t,site,{now:()=>now})
@@ -757,7 +852,14 @@ test('only collectors retain expired text and pictures; bookmarks are private, r
   const {bookmarks,liked,posts,nearby}=(await returning.feed('?nearby=1')).json()
   assert.deepEqual(bookmarks.map(p=>p.content),['看晚霞'])
   assert.equal(bookmarks[0].archived,true)
-  assert.deepEqual(liked,[])
+  assert.deepEqual(liked.map(p=>[p.id,p.liked,p.archived]),[[id,true,true]])
+  const author=await server.member('改名后',undefined,'id-Sender')
+  const history=(await author.feed()).json()
+  assert.deepEqual(history.mine.map(p=>[p.id,p.own,p.likes,p.archived]),[[id,true,1,true]])
+  assert.deepEqual(history.bookmarks,[])
+  assert.deepEqual((await author.request(imageUrl)).buffer,picture)
+  assert.deepEqual((await other.feed()).json().liked,[])
+  assert.deepEqual((await other.feed()).json().bookmarks,[])
   assert.ok(![...posts,...nearby].some(p=>p.id===id))
   assert.equal((await other.request(imageUrl)).status,404)
   assert.equal((await other.bookmark(id,true)).status,404)
@@ -765,7 +867,13 @@ test('only collectors retain expired text and pictures; bookmarks are private, r
   assert.deepEqual((await returning.request(imageUrl)).buffer,picture)
   assert.equal((await returning.bookmark(id,false)).json().post.bookmarked,false)
   assert.deepEqual((await returning.feed()).json().bookmarks,[])
+  assert.deepEqual((await returning.request(imageUrl)).buffer,picture)
+  assert.equal((await returning.like(id,false)).json().post.likes,0)
+  assert.deepEqual((await returning.feed()).json().liked,[])
   assert.equal((await returning.request(imageUrl)).status,404)
+  assert.equal((await returning.like(id,true)).status,404)
+  assert.deepEqual((await author.request(imageUrl)).buffer,picture)
+  assert.equal((await author.feed()).json().mine[0].likes,0)
 })
 
 test('venue reviews retain positive and negative comments, match explicit destinations and outlive the feed',async t=>{

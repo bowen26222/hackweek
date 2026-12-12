@@ -298,8 +298,10 @@ test('API key term import limits the range to 200 days, strips private fields an
     if(denied) return upstreamJson({},403)
     if(url.endsWith('/me')) return upstreamJson({nickname:'林同学',major:'private'})
     if(url.endsWith('/terms')) return upstreamJson({terms:[{name:'春季',start_date:'2026-01-01',end_date:'2026-07-19',current:true}]})
-    return upstreamJson({days:[{date:'2026-01-01',in_term:true,lessons:[
-      {course:'高数',teacher:'private',location:'东九楼D101',start_time:'08:00',end_time:'09:35'}],events:[]}]})
+    return upstreamJson({days:Array.from({length:200},(_,i)=>({
+      date:new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10),in_term:true,events:[],
+      lessons:i===0 ? [{course:'高数',teacher:'private',location:'东九楼D101',start_time:'08:00',end_time:'09:35'}] : [],
+    }))})
   }})
   const post=path=>site.request(`/api/bingyan/${path}`,{method:'POST',headers:{Origin:`http://127.0.0.1:${site.port}`}})
   assert.equal((await post('connect')).json().terms[0].name,'春季')

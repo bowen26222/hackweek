@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import type {
   Commands,
   Place,
@@ -44,7 +44,6 @@ const showMapSources = ref(false)
 const debugOpen = ref(false)
 // #endif
 const profile = ref<'home'|'login'|'import'|'add'>()
-const settings = reactive({courses:true,dining:true,posts:true})
 const timeline = ref<HTMLElement>()
 function showTimeline() {
   profile.value = undefined
@@ -61,7 +60,7 @@ const selectedPost = shallowRef<CampusPost | Guide>()
 const socialRef = ref<InstanceType<typeof SocialDesk> | null>(null)
 const gps = useCampusLocation()
 const { feed, recent, diningPosts, mine, likedPosts, bookmarks, bookmark, reroll, browse, venueReviews, reviewCounts, loadingReviews, planPlace,
-  scheduleAccess, socialPlaces, address, mapError, available: socialAvailable, busy: socialBusy,
+  scheduleAccess, settings, toggle, socialPlaces, address, mapError, available: socialAvailable, busy: socialBusy,
   error: socialError, username, viewer, authenticate, logout, publish, like, refresh: refreshSocial } = useSocial(() => props.model.places, gps)
 const pickingPlan=ref(false)
 async function pickPlace() {
@@ -95,7 +94,6 @@ watch(viewer, (current, previous) => {
   if (previous) {
     gps.stop()
     selectedPost.value=undefined
-    settings.courses=settings.posts=settings.dining=true
   }
 })
 // #ifndef CAMPUS_RELEASE
@@ -133,6 +131,10 @@ function locatePost(placeId: string) {
   focusPlace(placeId)
 }
 
+function refreshAgenda() {
+  if (props.model.schedule && viewer.value && !scheduleAccess.value) profile.value='import'
+  else props.actions.refresh()
+}
 function reconnect() {
   // #ifndef CAMPUS_RELEASE
   if (isDemo.value || (!viewer.value && props.model.liveAvailable)) {
@@ -184,7 +186,7 @@ const dataStateMeta = computed<{
   > = {
     ready: noSchedule.value ? { badge: '未导入课表', tone: 'muted' } : { badge: '已同步', tone: 'ready' },
     loading: { badge: '同步中', tone: 'loading' },
-    cached: { badge: '离线缓存', tone: 'cached' },
+    cached: { badge: '上次同步', tone: 'cached' },
     error: { badge: '获取失败', tone: 'error' },
     expired: { badge: '授权失效', tone: 'warn' },
     disconnected: { badge: '未连接', tone: 'muted' },
@@ -397,7 +399,7 @@ function scopeMeta(row: Row): { label: string; detail: string; tone: Scope } {
       :username="username" :viewer="viewer" :authenticate="authenticate" :schedule-access="scheduleAccess"
       :available="socialAvailable" :busy="socialBusy" :error="socialError" :mine="mine" :liked="likedPosts"
       :places="socialPlaces" :settings="settings" @logout="logout" @retry="refreshSocial" @close="profile=undefined"
-      @toggle="settings[$event]=!settings[$event]" @center="centerSelf" @timeline="showTimeline" @post="selectedPost=$event" />
+      @toggle="toggle" @center="centerSelf" @timeline="showTimeline" @post="selectedPost=$event" />
 
     <main class="atlas-main">
       <aside ref="timeline" id="timeline-panel" class="timeline-pane" aria-label="今日行程时间线" :inert="pickingPlan || undefined">
@@ -440,10 +442,10 @@ function scopeMeta(row: Row): { label: string; detail: string; tone: Scope } {
           >
             <div class="banner-copy">
               <strong v-if="model.dataState === 'cached'" class="banner-title">
-                正在展示离线缓存课表（上次获取：{{ model.fetchedAt || '未知时间' }}）
+                上次同步：{{ model.fetchedAt || '未知时间' }}
               </strong>
               <strong v-else-if="model.dataState === 'loading'" class="banner-title">
-                正在同步最新课表…
+                正在读取课表…
               </strong>
               <strong v-else-if="model.dataState === 'error'" class="banner-title">
                 刷新失败，未能获取最新数据
@@ -460,7 +462,7 @@ function scopeMeta(row: Row): { label: string; detail: string; tone: Scope } {
                 v-if="model.dataState === 'cached' || model.dataState === 'error'"
                 type="button"
                 class="mini-btn"
-                @click="actions.refresh()"
+                @click="refreshAgenda"
               >
                 重试刷新
               </component>
@@ -547,7 +549,7 @@ function scopeMeta(row: Row): { label: string; detail: string; tone: Scope } {
                 <component :is="'button'"
                   type="button"
                   class="btn btn-primary"
-                  @click="actions.refresh()"
+                  @click="refreshAgenda"
                 >
                   重试刷新
                 </component>
@@ -564,7 +566,7 @@ function scopeMeta(row: Row): { label: string; detail: string; tone: Scope } {
                 <component :is="'button'"
                   type="button"
                   class="btn btn-secondary"
-                  @click="actions.refresh()"
+                  @click="refreshAgenda"
                 >
                   重新同步
                 </component>
@@ -572,7 +574,7 @@ function scopeMeta(row: Row): { label: string; detail: string; tone: Scope } {
             </template>
 
             <template v-else-if="model.dataState === 'cached'">
-              <p class="empty-kicker">离线缓存记录</p>
+              <p class="empty-kicker">已保存的课表</p>
               <h3 class="empty-title">当前仅可查看上次获取的记录</h3>
               <p class="empty-desc">
                 {{ model.message || `上次获取时间：${model.fetchedAt || '未知'}。联网后可重新刷新确认最新课表。` }}
@@ -581,7 +583,7 @@ function scopeMeta(row: Row): { label: string; detail: string; tone: Scope } {
                 <component :is="'button'"
                   type="button"
                   class="btn btn-secondary"
-                  @click="actions.refresh()"
+                  @click="refreshAgenda"
                 >
                   重试刷新
                 </component>

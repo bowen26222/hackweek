@@ -79,11 +79,13 @@ python src/render_east_campus.py product/hust-campus.glb product/hust-campus-pre
 
 ## 4. 登录、定位与校园留言
 
-**授权分两步。** [bingyan-login.mjs](../client/server/bingyan-login.mjs) 向冰岩发起设备授权，用户在官方页面确认。服务端核验身份，以签发方与账号标识关联用户。登录不等于读取课表；导入时额外申请 `schedule:self:read`，追加授权不能换成另一个账号。站点会话有效期为 7 天，课表访问凭据仅在当前服务进程内保留，最长 1 小时。服务重启后可能需要重新授权读取课表。
+**授权分两步。** [bingyan-login.mjs](../client/server/bingyan-login.mjs) 核验平台身份，以签发方和账号标识关联账号，而非昵称。站点会话有效期为 7 天；首次导入和主动更新需要同一账号的 `schedule:self:read` 权限。读取凭据只在服务进程内保留，最长 1 小时。凭据到期或服务重启不影响浏览已导入的课表。
+
+**账号恢复。** 登录后通过 `/api/social/schedule/saved` 读取 SQLite 中的最近一次成功导入，校验会话与请求方标识，不访问上游。导入时先校验连续日期和课程数据，再以版本号防止并发请求覆盖新结果或恢复已清空的课表。自建日程和地图显示设置独立保存。退出或切换账号清空当前视图；主动清除只删除该账号的课表。
 
 **三个位置有不同用途。** [campus-geo.ts](../client/src/atlas/campus-geo.ts) 用与模型相同的投影和三角插值计算蓝点高度，并按校界多边形排除校外位置。[planner.ts](../client/src/atlas/planner.ts) 记录个人日程选点，不改设备位置。[post-location.ts](../client/server/post-location.ts) 则将发帖时的公开坐标取整到 5 米网格，由服务端判断是否位于建筑内或距离墙面不超过 15 米，找不到建筑才生成 `point:x:z`。设备坐标不能作为本人到场的证明。
 
-**留言与推荐。** [social.mjs](../client/server/social.mjs) 使用 SQLite 保存账号关联、日程、留言、图片、点赞与收藏。普通留言只公开 7 天；收藏可留存，餐饮点评独立长期保留。分类使用地点、店名和内容规则，并非人工审核。服务端返回当日热门候选，客户端 [recommendations.ts](../client/src/atlas/recommendations.ts) 抽取一条，再在本机按距离选三条不重复的内容。没有位置时按发布时间选取。
+**留言与推荐。** [social.mjs](../client/server/social.mjs) 将普通留言的公开期限制为 7 天。作者、仍点赞或收藏的账号可以通过个人中心查看历史记录，图片接口执行相同权限检查；餐饮点评长期公开。分类使用地点、店名和内容规则，并非人工审核。服务端返回当日热门候选，客户端 [recommendations.ts](../client/src/atlas/recommendations.ts) 抽取一条，再在本机按距离选三条不重复的内容。没有位置时按发布时间选取。
 
 **饭点只推荐一家。** [dining.ts](../client/src/atlas/dining.ts) 按餐次过滤本人帖子、差评、停业提示和不符合当前餐次的内容，先按地点去重，缺少合适点评时使用带来源的图文攻略。推荐不产生新的待办事项。
 
