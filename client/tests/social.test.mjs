@@ -35,6 +35,7 @@ async function fixture(t, placeIds = ['east9', 'canteen', 'track']) {
   }))
   await writeFile(path.join(root, 'static', 'data', 'post-places.json'), JSON.stringify({
     bounds:[-1000,-1000,1000,1000],
+    boundary:[[[-950,-950],[950,-950],[950,950],[-950,950]],[[-600,200],[-500,200],[-500,300],[-600,300]]],
     sites:placeIds.map(id=>({id,anchor:[anchors[id],10,0],walls:id==='east9' ? [-50,-40,50,-40,50,-40,50,40,50,40,-50,40,-50,40,-50,-40] : undefined})),
   }))
   return { root, socialDir: path.join(directory, 'persistent-social'), closers }
@@ -558,6 +559,30 @@ test('the server snaps to a nearby wall, otherwise shares only a fixed grid poin
   const liked=(await peer.like(open.id,true)).json().post
   assert.equal(liked.placeId,open.placeId)
   assert.equal(liked.virtual,true)
+})
+
+test('164 m browser fixes publish a nearby area without snapping to a building, including photo posts',async t=>{
+  let now=INITIAL_TIME
+  const server=await runningServer(t,await fixture(t),{now:()=>now})
+  const member=await server.member()
+  const fix={x:14,z:12,virtual:false,radius:164}
+  const post=location=>member.request('/api/social/posts',{method:'POST',body:{content:'下雨好烦',location}})
+  const first=await post(fix)
+  assert.equal(first.status,201)
+  assert.equal(first.json().post.placeId,'point:0:0')
+  assert.equal(first.json().post.category,'general')
+  now+=2000
+  const photo=await sendPhoto(member,[picture],'路上','east9',{...fix,x:64,radius:200})
+  assert.equal(photo.status,201)
+  assert.equal(photo.json().post.placeId,'point:50:0')
+  assert.deepEqual((await member.request(photo.json().post.imageUrl)).buffer,picture)
+  now+=2000
+  for (const invalid of [{radius:201},{radius:40},{radius:'164'},{radius:null},{virtual:true},
+    {x:800},{x:970},{x:-450,z:200},{x:-550,z:210},{x:776,radius:150}]) {
+    assert.equal((await post({...fix,...invalid})).status,400)
+  }
+  const precise=await post({x:14,z:12,virtual:false})
+  assert.equal(precise.json().post.placeId,'east9')
 })
 
 test('release packages reject virtual JSON and photo posts and isolate default storage', async t => {

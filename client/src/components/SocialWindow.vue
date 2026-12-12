@@ -1,18 +1,39 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 const props = defineProps<{ title: string; code: string; autoOpen?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const dialog = ref<HTMLDialogElement>()
-function open() { dialog.value?.showModal() }
+// On phones the keyboard often shrinks only the visual viewport, not 100dvh.
+function fitViewport() {
+  const view=window.visualViewport
+  const el=dialog.value
+  if (!view || !el) return
+  el.style.setProperty('--visible-height',`${view.height}px`)
+  el.style.setProperty('--visible-top',`${view.offsetTop}px`)
+}
+function open() {
+  fitViewport()
+  dialog.value?.showModal()
+  window.visualViewport?.addEventListener('resize',fitViewport)
+  window.visualViewport?.addEventListener('scroll',fitViewport)
+}
+function detachViewport() {
+  window.visualViewport?.removeEventListener('resize',fitViewport)
+  window.visualViewport?.removeEventListener('scroll',fitViewport)
+}
+onBeforeUnmount(detachViewport)
 function close() {
   if (!dialog.value?.open) return
   // Notify the owner now, before another shortcut can reopen the same dialog.
-  dialog.value.close()
+  suspend()
   emit('close')
 }
 onMounted(() => { if (props.autoOpen) open() })
 // Temporarily yield the modal surface without discarding the open form.
-function suspend() { dialog.value?.close() }
+function suspend() {
+  detachViewport()
+  dialog.value?.close()
+}
 defineExpose({ open, close, suspend })
 </script>
 
@@ -40,5 +61,20 @@ defineExpose({ open, close, suspend })
 .social-window :deep(.social-btn:hover:not(:disabled)),.window-close:hover{filter:brightness(1.05);outline:1px solid #2965ad}.social-window :deep(.social-btn:disabled){opacity:.5;cursor:default}
 .social-window :deep(:focus-visible){outline:2px solid #155dbb;outline-offset:1px}.social-header .window-close:focus-visible{outline:1px dotted #162b53;outline-offset:-4px}
 .social-window :deep(.social-error){margin:8px 4px;padding:6px 9px;border:1px solid #c9968c;border-left:4px solid #a3281d;background:#fff5f4;color:#8a251e;font-size:12px}
-@media(max-width:540px){.social-window :deep(.social-btn){min-height:36px;padding:6px 9px}.social-header .window-close{min-height:30px;width:31px}}
+@media(max-width:760px),(max-height:540px),(pointer:coarse){
+  .social-window{
+    --vh:var(--visible-height,100dvh);
+    --pad-top:max(7px,env(safe-area-inset-top));
+    --pad-bottom:max(9px,env(safe-area-inset-bottom));
+    top:calc(var(--visible-top,0px) + var(--pad-top));
+    bottom:calc(100% - var(--visible-top,0px) - var(--vh) + var(--pad-bottom));
+    max-height:calc(var(--vh) - var(--pad-top) - var(--pad-bottom));
+    width:min(482px,calc(100% - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    scroll-padding-top:50px
+  }
+  .social-window .social-header{position:sticky;top:-4px;z-index:3;gap:7px}
+  .social-header .window-close{min-height:34px;width:36px}
+  .social-window :deep(.social-btn){min-height:38px;padding:6px 10px}
+}
+@media(max-width:340px){.window-code{display:none}}
 </style>

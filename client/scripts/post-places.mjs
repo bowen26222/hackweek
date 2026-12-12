@@ -1,5 +1,6 @@
 import { writeFile } from 'node:fs/promises'
 import { projectWGS84 } from '../src/atlas/campus-geo.ts'
+import { campusRings } from '../src/atlas/campus-boundary.ts'
 
 // The atlas tags ranges of POSITION vertices, not ranges of triangle indices.
 async function wallEdges(file, glb, binaryOffset) {
@@ -52,5 +53,5 @@ export async function writePostMap(file, glb, binaryOffset, catalog, out) {
     const site=original ?? {id:`atlas-${suffix}`,name:f.name,anchor:f.center,focusDistance:f.focusDistance,aliases:[]}
     sites.push({...site, walls:edges.get(f.id)})
   }
-  await writeFile(out,JSON.stringify({bounds,sites}))
+  await writeFile(out,JSON.stringify({bounds,boundary:campusRings,sites}))
 }

@@ -174,9 +174,11 @@ export function useSocial(places: () => Place[], gps: CampusGPS) {
     return {id,name,anchor:[x,y,z],aliases:[],focusDistance:125}
   }
   const address = computed(() => {
-    const map=postMap.value, point=gps.point.value
+    const map=postMap.value, point=gps.point.value ?? gps.approximate.value
     if (!map || !point) return
-    const fix=publicFix(map,point[0],point[2],gps.status.value==='virtual')
+    const radius=gps.point.value ? undefined : gps.accuracy.value
+    if (radius===null) return
+    const fix=publicFix(map,point[0],point[2],gps.status.value==='virtual',radius)
     if (!fix) return
     const id=postPlaceId(map,fix)
     const place=known.value.get(id) ?? pointPlace(id,known.value.values())

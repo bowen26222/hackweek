@@ -83,7 +83,7 @@ python src/render_east_campus.py product/hust-campus.glb product/hust-campus-pre
 
 **账号恢复。** 登录后通过 `/api/social/schedule/saved` 读取 SQLite 中的最近一次成功导入，校验会话与请求方标识，不访问上游。导入时先校验连续日期和课程数据，再以版本号防止并发请求覆盖新结果或恢复已清空的课表。自建日程和地图显示设置独立保存。退出或切换账号清空当前视图；主动清除只删除该账号的课表。
 
-**三个位置有不同用途。** [campus-geo.ts](../client/src/atlas/campus-geo.ts) 用与模型相同的投影和三角插值计算蓝点高度，并按校界多边形排除校外位置。[planner.ts](../client/src/atlas/planner.ts) 记录个人日程选点，不改设备位置。[post-location.ts](../client/server/post-location.ts) 则将发帖时的公开坐标取整到 5 米网格，由服务端判断是否位于建筑内或距离墙面不超过 15 米，找不到建筑才生成 `point:x:z`。设备坐标不能作为本人到场的证明。
+**三个位置有不同用途。** [campus-geo.ts](../client/src/atlas/campus-geo.ts) 用与模型相同的投影和三角插值计算蓝点高度，并按校界多边形排除校外位置。[planner.ts](../client/src/atlas/planner.ts) 记录个人日程选点，不改设备位置。[post-location.ts](../client/server/post-location.ts) 对 40 米以内的读数使用 5 米网格，按建筑外墙 15 米匹配。精度超过 40 米至 200 米时，仅当定位误差圈和取整后误差圈均在校内，才允许发布 50 米网格的附近地点，不吸附到建筑。设备坐标不能作为本人到场的证明。
 
 **留言与推荐。** [social.mjs](../client/server/social.mjs) 统一保存管理员和用户留言、点赞、收藏和图像。普通帖公开七天，作者和收藏者的地图长期可见，点赞历史不延长公开期。餐饮点评长期保留，支持按时间或赞数排序。服务端按北京时间当天有效赞数取前三，[客户端](../client/src/atlas/recommendations.ts) 在设备端按距离加权随机选择另外三条，无定位时补最新三条。
 

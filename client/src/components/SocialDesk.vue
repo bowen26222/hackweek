@@ -149,6 +149,7 @@ function close() { inbox.value?.close() }
 
 function compose() {
   if (!props.username) return
+  props.gps.refresh()
   publishNotice.value = ''
   composer.value?.open()
 }
@@ -356,4 +357,15 @@ defineExpose({ open, close })
 .venue-thumb{width:38px;height:38px;object-fit:cover;border:1px solid #a8b7c6;flex:none}.venue-row>span:first-child{min-width:0}.venue-row strong{overflow-wrap:anywhere}
 #review-order{margin-left:auto;flex:none;min-height:34px;padding:3px 6px;border:1px solid #849ab1;background:#fff;color:#3a5270;font:700 13px Tahoma,sans-serif}.venue-title strong{min-width:0;overflow-wrap:anywhere}
 .totals{flex:none;font-size:11px;color:#516884}.post-foot b{color:#365880}.post-foot .negative{color:#a23532}.post-foot .positive{color:#32753b}
+@media(max-width:760px),(max-height:540px),(pointer:coarse){
+  .social-card{padding:10px;gap:7px}
+  .social-text,#venue-search{font-size:16px;box-sizing:border-box}
+  .social-text{resize:none;min-height:60px;height:clamp(60px,calc(var(--visible-height,100dvh) * .2),116px)}
+  .photo-row .social-note,.composer-row .social-note{flex:1 1 120px;overflow-wrap:anywhere}
+  .post-location span,.venue-title strong{overflow-wrap:anywhere;min-width:0}
+  .inbox-tools{gap:6px}.inbox-tools .primary{flex-shrink:0}
+  .post-list{max-height:min(53dvh,440px)}.post-card{gap:6px;padding:8px}
+  .venue-row{flex-wrap:wrap}.totals{margin-left:auto}
+  .segments [type=button]{min-height:36px;padding-inline:4px}
+}
 </style>

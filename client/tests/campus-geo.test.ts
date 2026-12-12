@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { campusRings } from '../src/atlas/campus-boundary.ts'
+import { publicFix, postPlaceId, type PostMap } from '../server/post-location.ts'
 import {
   CAMPUS_BOUNDS,
   CAMPUS_ORIGIN,
@@ -43,6 +45,21 @@ test('east and west GPS fixes align with GLB teaching anchors to within a metre'
     assert.ok(point)
     assert.ok(Math.hypot(point[0]-x,point[2]-z)<1)
   }
+})
+
+test('164 m fixes can publish at the east field but not across the campus edge by East 9 or an inner exclusion',()=>{
+  const map:PostMap={bounds:[-2963,-1497,632,1174],boundary:campusRings,sites:[]}
+  const [x,z]=projectWGS84(114.4257035,30.5152280)
+  const area=publicFix(map,x,z,false,164)
+  assert.ok(area)
+  assert.equal(postPlaceId(map,area),'point:50:200')
+  assert.deepEqual(publicFix(map,area.x,area.z,false,area.radius),area)
+  const east9=projectWGS84(114.4212972,30.5157594)
+  assert.equal(publicFix(map,...east9,false,164),null)
+  assert.equal(postPlaceId(map,publicFix(map,...east9,false,80)!),'point:-400:150')
+  assert.equal(publicFix(map,0,0,false,164),null)
+  assert.equal(publicFix(map,-167,-308,false),null)
+  assert.equal(publicFix(map,-1626,-82,false,75),null)
 })
 
 test('location Y interpolates real model-relative terrain instead of a fixed plane', () => {

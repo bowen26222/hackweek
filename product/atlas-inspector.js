@@ -1,6 +1,6 @@
 // The GLB owns both the directory and the triangle-to-building mapping.
 const kinds = { teaching: '上课地点', dining: '餐饮', shop: '商铺', dorm: '学生宿舍', named: '校内功能建筑', gate: '校门' }
-const cssUrl = new URL('./atlas-inspector.css?v=sites', import.meta.url).href
+const cssUrl = new URL('./atlas-inspector.css?v=mobile', import.meta.url).href
 const timetableUrl = new URL('./hust-course-venues.json', import.meta.url)
 const courseTypes = {pe:'公选课', me:'专选课', re:'体育课', le:'劳动课', phy:'物理实验'}
 const courseKey = row => JSON.stringify([keyOf(row.title), keyOf(row.location || ''), row.campus || '', row.area || '', Boolean(row.online)])
@@ -76,7 +76,8 @@ export function mountInspector(viewer, focus, liveAvailable = () => false, agend
     <button type="button" class="atlas-course-toggle" aria-expanded="false" disabled>选课地图</button>
     <button type="button" class="atlas-reopen" hidden>返回详情</button></div>
     <div class="atlas-index-box" hidden><div class="atlas-panel-head"><span class="atlas-heading"></span>
-      <small>Life in Hust</small><button type="button" class="atlas-bingyan" aria-pressed="false" hidden>仅公共课程库</button></div>
+      <small>Life in Hust</small><button type="button" class="atlas-bingyan" aria-pressed="false" hidden>仅公共课程库</button>
+      <button type="button" class="atlas-index-close" aria-label="关闭索引">关闭</button></div>
     <div class="atlas-index-body"><div class="atlas-legend" role="group" aria-label="按描边颜色筛选"></div>
     <div class="atlas-subject-types" role="group" aria-label="选择课程类别" hidden></div>
     <label>查找<input type="search" placeholder="输入楼名、课名或商家" /></label>
@@ -199,7 +200,8 @@ export function mountInspector(viewer, focus, liveAvailable = () => false, agend
     get('.atlas-heading').textContent = mode ? '按课找地点' : '建筑索引'
     search.placeholder = mode ? '输入课程名或场地' : '输入楼名、学院、课名或商家'
     list.setAttribute('aria-label',mode ? '课程列表' : '建筑列表')
-    loadCourses(); fillList(); search.focus({preventScroll:true})
+    loadCourses(); fillList()
+    if (!matchMedia('(max-width:760px), (pointer:coarse)').matches) search.focus({preventScroll:true})
     get('.atlas-index-body').scrollTop = 0
   }
   // Only the selected day's actual lessons carry a class assignment. Never put
@@ -459,6 +461,7 @@ export function mountInspector(viewer, focus, liveAvailable = () => false, agend
     active.focus({preventScroll:true})
   }
   on(get('.atlas-close'), 'click', close)
+  on(get('.atlas-index-close'), 'click', close)
   on(document, 'keydown', e => { if (e.key === 'Escape' && (!facts.hidden || !box.hidden)) close() })
   // model-viewer's drag also generates click. Only accept an unmoved single primary pointer.
   on(viewer, 'pointerdown', e => { pointer = e.isPrimary && e.button === 0 && !e.composedPath().some(n => n instanceof Element && n.slot?.startsWith('hotspot')) ? {id:e.pointerId,x:e.clientX,y:e.clientY} : null }, true)

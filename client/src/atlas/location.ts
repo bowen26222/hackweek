@@ -1,5 +1,7 @@
 import { computed, onScopeDispose, ref, type ComputedRef, type Ref } from 'vue'
 import { campusPoint, pointOnCampus } from './campus-geo.ts'
+import { campusRings } from './campus-boundary.ts'
+import { areaCentre, AREA_RADIUS, BUILDING_RADIUS } from '../../server/post-location.ts'
 
 export type CampusLocationStatus = 'idle' | 'locating' | 'inside' | 'outside' | 'virtual'
   | 'denied' | 'unavailable' | 'timeout' | 'insecure' | 'unsupported' | 'coarse'
@@ -7,7 +9,7 @@ export type CampusLocationStatus = 'idle' | 'locating' | 'inside' | 'outside' | 
 export interface CampusGPS {
   status: Ref<CampusLocationStatus>
   point: Ref<[number,number,number] | null>
-  /** Fresh on-campus fixes up to 150 m. Never use for a public address. */
+  /** Fresh fixes for local ranking. An area post needs a separate campus clearance check. */
   approximate: Ref<[number,number,number] | null>
   /** Display only, never a source for nearby ranking or a publishable address. */
   lastKnown: Ref<[number,number,number] | null>
@@ -17,18 +19,17 @@ export interface CampusGPS {
   picking: Ref<boolean>
   start: () => void
   stop: () => void
+  refresh: () => void
   simulate: (x:number,z:number) => void
 }
 const LOCATION_KEY='life.location.enabled'
 
-const MAX_RADIUS = 40
-const APPROXIMATE_RADIUS = 150
 const FRESH_MS = 10_000
 const RETAIN_MS = 120_000
 const ACQUIRE_MS = 20_000
 const messages = {
   idle:'尚未开启定位', locating:'正在获取设备位置…', inside:'校内', outside:'校外',
-  denied:'未获定位权限，请检查权限设置', unavailable:'设备未能提供位置', timeout:'暂未获取到位置',
+  denied:'未获定位权限，请检查浏览器和系统权限', unavailable:'设备未返回位置，请检查系统定位服务', timeout:'定位超时，请检查系统定位服务',
   insecure:'请使用 HTTPS 或本机地址定位', unsupported:'浏览器不支持定位',
   // #ifndef CAMPUS_RELEASE
   virtual:'模拟中',
@@ -51,8 +52,13 @@ export function useCampusLocation(): CampusGPS {
     if (status.value === 'coarse') {
       if (accuracy.value === null) return '定位精度未知，正在重试…'
       const metres = Math.max(1,Math.round(accuracy.value))
-      if (approximate.value) return `校内附近 · 精度约 ${metres} 米`
-      if (accuracy.value > APPROXIMATE_RADIUS) return `定位精度约 ${metres} 米，正在重试`
+      if (approximate.value) {
+        const [x,,z]=approximate.value
+        if (!areaCentre(campusRings,x,z,accuracy.value))
+          return `靠近校界，暂时无法确认在校内 · 精度约 ${metres} 米`
+        return `校内附近 · 精度约 ${metres} 米`
+      }
+      if (accuracy.value > AREA_RADIUS) return `定位精度约 ${metres} 米，正在重试`
       if (lastKnown.value) return `上次位置 · 精度约 ${metres} 米`
       return '设备暂无新位置'
     }
@@ -75,6 +81,7 @@ export function useCampusLocation(): CampusGPS {
   let deadline: ReturnType<typeof setTimeout> | undefined
   let freshness: ReturnType<typeof setTimeout> | undefined
   let refresh: ReturnType<typeof setTimeout> | undefined
+  let requestFix: (()=>void) | undefined
 
   function clearDeadline() {
     clearTimeout(deadline)
@@ -90,6 +97,7 @@ export function useCampusLocation(): CampusGPS {
     lastKnown.value = null
   }
   function releaseWatch() {
+    requestFix=undefined
     clearTimeout(refresh)
     refresh = undefined
     if (watch) watch.api.clearWatch(watch.id)
@@ -117,7 +125,11 @@ export function useCampusLocation(): CampusGPS {
     release()
   }
   function onPermissionChange() {
-    if (!permission || permission.state==='granted') return
+    if (!permission) return
+    if (permission.state==='granted') {
+      requestFix?.()
+      return
+    }
     const denied=permission.state==='denied'
     stop()
     if (denied) status.value='denied'
@@ -165,23 +177,38 @@ export function useCampusLocation(): CampusGPS {
     let lastTime = -Infinity
     let preciseTime = 0
     let requesting = false
-    // A stationary browser may never deliver another watch callback. Request
-    // a fresh measurement before the pin expires, without duplicating a live stream.
+    let retryDelay = 2_000
+    // A stationary browser may deliver only one watch callback. Every completed
+    // one-shot must leave a next attempt, even if the provider repeated a stale fix.
     function scheduleRefresh(at: number, highAccuracy: boolean) {
       clearTimeout(refresh)
       refresh = setTimeout(() => {
-        if (current !== generation || requesting || globalThis.document?.hidden || !granted()) return
-        requesting = true
-        const onError: PositionErrorCallback = error => {
-          requesting = false
-          if (error.code === 1) failed(error)
-        }
-        api.getCurrentPosition(position => {
-          requesting = false
-          if (current !== generation || (position.timestamp && position.timestamp <= lastTime)) return
-          succeeded(position)
-        }, onError, {enableHighAccuracy: highAccuracy, maximumAge: 0, timeout: 7_000})
+        refresh=undefined
+        measure(highAccuracy)
       }, Math.max(0, at - Date.now()))
+    }
+    function measure(highAccuracy:boolean) {
+      if (current!==generation || requesting || globalThis.document?.hidden || !granted()) return
+      clearTimeout(refresh)
+      refresh=undefined
+      requesting=true
+      function retry() {
+        if (current!==generation || refresh!==undefined) return
+        scheduleRefresh(Date.now()+retryDelay,!highAccuracy)
+        retryDelay=Math.min(15_000,retryDelay*2)
+      }
+      api.getCurrentPosition(position=>{
+        requesting=false
+        if (current!==generation) return
+        if (position.timestamp!==lastTime || (accuracy.value!==null && position.coords.accuracy<accuracy.value))
+          succeeded(position)
+        retry()
+      }, error=>{
+        requesting=false
+        if (current!==generation) return
+        if (error.code===1) failed(error)
+        else retry()
+      },{enableHighAccuracy:highAccuracy, maximumAge:0, timeout:5_000})
     }
     function armDeadline() {
       // This is an initial acquisition deadline, not a movement deadline.
@@ -192,7 +219,7 @@ export function useCampusLocation(): CampusGPS {
         deadline = undefined
         // An acquisition timeout isn't a permission denial. Keep the watch
         // alive for a late fix when permission is still confirmed.
-        if (!granted()) {
+        if (!granted() && permission?.state!=='prompt') {
           generation += 1
           releaseWatch()
         }
@@ -261,11 +288,14 @@ export function useCampusLocation(): CampusGPS {
         unusable()
         return
       }
-      // A real but coarse reading is useful feedback, not a failed acquisition.
+      // Don't replace a still-fresh GPS reading with a less accurate network
+      // result. Keep its original expiry, even if the provider repeats it.
+      if (previous && radius!==null && metres>BUILDING_RADIUS && Math.hypot(next[0]-previous[0],next[2]-previous[2])<=metres) return
       lastTime = time
+      retryDelay=2_000
       clearDeadline()
-      scheduleRefresh(Math.max(now + 2_000, time + 7_000), true)
-      if (metres > APPROXIMATE_RADIUS) {
+      scheduleRefresh(Math.max(now + 2_000, time + 5_000), true)
+      if (metres > AREA_RADIUS) {
         accuracy.value = metres
         clearApproximate()
         point.value = null
@@ -273,7 +303,7 @@ export function useCampusLocation(): CampusGPS {
         return
       }
       setApproximate(next,time)
-      if (metres > MAX_RADIUS) {
+      if (metres > BUILDING_RADIUS) {
         accuracy.value = metres
         point.value = null
         status.value = 'coarse'
@@ -310,7 +340,8 @@ export function useCampusLocation(): CampusGPS {
     }
     try {
       armDeadline()
-      scheduleRefresh(Date.now() + 4_000, false)
+      requestFix=()=>measure(true)
+      scheduleRefresh(Date.now() + 2_000, false)
       const id = api.watchPosition(succeeded, failed, {
         enableHighAccuracy: true,
         maximumAge: 0,
@@ -350,6 +381,7 @@ export function useCampusLocation(): CampusGPS {
   })
   return {
     status, point, approximate, lastKnown, accuracy, active, message, start, stop,
+    refresh:()=>requestFix?.(),
     // #ifndef CAMPUS_RELEASE
     picking, simulate,
     // #endif

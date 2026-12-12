@@ -1,5 +1,6 @@
 import { campusTerrain } from './campus-terrain.ts'
 import { campusRings } from './campus-boundary.ts'
+import { withinCampus } from '../../server/post-location.ts'
 
 // Keep these WGS84 values aligned with src/campus_site.py.
 export const CAMPUS_BOUNDS = {
@@ -22,16 +23,7 @@ export function projectWGS84(lon: number, lat: number): [number, number] {
 
 // Model extent includes neighbouring streets. The campus itself has inner exclusions.
 export function campusContainsXZ(x: number, z: number) {
-  let inside = false
-  for (const ring of campusRings) {
-    let [ax,az] = ring[ring.length-1]
-    for (const [bx,bz] of ring) {
-      if ((az > z) !== (bz > z) && x < ax + (z-az)*(bx-ax)/(bz-az)) inside = !inside
-      ax = bx
-      az = bz
-    }
-  }
-  return inside
+  return withinCampus(campusRings,x,z)
 }
 
 export function isInsideCampus(lon: number, lat: number): boolean {

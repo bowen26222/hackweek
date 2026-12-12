@@ -18,4 +18,42 @@
 .atlas-index-body,.atlas-facts-body{grid-template-columns:minmax(0,1fr)}
 .atlas-index-body select,.atlas-courses select{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .atlas-facts-body h3,.atlas-facts-body li{overflow-wrap:anywhere}
-@media(max-width:760px){.atlas-inspector{top:47px;left:6px}.atlas-tabs button{min-height:28px}.atlas-index-body,.atlas-facts-body{max-height:min(33vh,169px)}.atlas-index-box,.atlas-facts{margin-top:1px}}
+.atlas-index-close{display:none}
+@media(max-width:760px),(pointer:coarse){
+  .atlas-inspector,.atlas-inspector:has(.atlas-index-box:not([hidden]),.atlas-facts:not([hidden])){
+    inset:8px 6px 6px;width:auto;max-width:none;display:flex;flex-direction:column;align-items:flex-start;gap:5px
+  }
+  .atlas-tabs{
+    flex:none;position:relative;gap:2px;padding:2px;border:1px solid #4e678a;border-left:4px solid #174db7;
+    background:linear-gradient(#edf3fa,#d6deea);box-shadow:inset 1px 1px #fff,0 2px 6px #10264638
+  }
+  .atlas-tabs button{padding:4px 7px;min-height:32px;white-space:nowrap;border-color:#fff #5c7394 #5c7394 #fff}
+  .atlas-tabs .atlas-reopen{position:absolute;top:calc(100% + 6px);left:-4px}
+  .atlas-index-box,.atlas-facts{
+    display:flex;flex-direction:column;min-width:0;min-height:0;width:min(100%,410px);margin:0;overflow:hidden;
+    font-size:13px
+  }
+  .atlas-panel-head{flex:none;padding:4px 5px 4px 9px;gap:5px}
+  .atlas-panel-head small,.atlas-panel-head .atlas-bingyan{margin-left:auto}
+  .atlas-panel-head .atlas-close,.atlas-panel-head .atlas-index-close{display:block;font-size:12px;min-height:30px}
+  .atlas-index-body,.atlas-facts-body{min-height:0;max-height:none;gap:6px;overflow-y:auto;overflow-x:hidden;grid-auto-rows:max-content}
+  .atlas-legend{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .atlas-legend button,.atlas-subject-types button{min-height:33px;font-size:12px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+  .atlas-subject-types{flex-wrap:wrap}
+  .atlas-index-body label,.atlas-sports label,.atlas-submit button{min-width:0}
+  .atlas-inspector input,.atlas-inspector select,.atlas-submit button,.atlas-facts-body button{min-height:35px}
+  .atlas-inspector input{font-size:16px}
+  .atlas-inspector select{max-width:100%;font-size:14px}
+  .atlas-index-body .atlas-timetable-status:empty{display:none}
+  .atlas-facts-body a{padding-block:5px;overflow-wrap:anywhere}
+}
+/* Expand the map only while browsing so the list and action fit on shorter phones. */
+@media(max-width:849px){
+  .map-stage:has(.atlas-index-box:not([hidden]),.atlas-facts:not([hidden])){min-height:min(435px,85svh)}
+}
+@media(max-width:375px){
+  .atlas-index-toggle:before{display:none}
+  .atlas-tabs button{padding-inline:5px}
+  .atlas-legend button{font-size:11px;padding-inline:1px}
+}
+@media(max-width:315px){.atlas-tabs{margin-top:41px}}

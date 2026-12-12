@@ -152,7 +152,7 @@ function scheduleLabels() {
     const vw = v.clientWidth, vh = v.clientHeight
     // Both toolbars float above the scene, including the tabs injected by the atlas.
     const origin=v.getBoundingClientRect()
-    for (const control of v.parentElement!.querySelectorAll('.camera-tools,.atlas-tabs,.map-caption')) {
+    for (const control of v.parentElement!.querySelectorAll('.camera-tools,.atlas-tabs,.atlas-reopen,.map-caption')) {
       const box=control.getBoundingClientRect()
       if (box.width && box.height) used.push({left:box.left-origin.left,top:box.top-origin.top,
         right:box.right-origin.left,bottom:box.bottom-origin.top})
@@ -382,16 +382,20 @@ model-viewer{display:block;position:absolute;inset:0;width:100%;height:100%;--pr
 .pin-meta b{flex-shrink:0;color:#b8f55a;background:#102646;border:1px solid #174db7;border-radius:2px;padding:0 4px;font:700 9px/1.35 Consolas,'Courier New',monospace}
 .map-pin small{color:#233f68;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .camera-tools{position:absolute;top:10px;right:10px;display:flex;gap:3px;padding:3px;background:linear-gradient(180deg,#edf3fa 0%,#d6deea 100%);border:1px solid #4e678a;border-left:4px solid #174db7;border-radius:2px;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #9db0ca,0 2px 6px #10264638}
-.camera-tools button{cursor:pointer;min-width:34px;min-height:34px;padding:4px 9px;font:700 12.5px/1.2 inherit;color:#102646;background:linear-gradient(180deg,#f8fbff 0%,#dfe7f2 52%,#ced8e7 100%);border:1px solid;border-color:#fff #5c7394 #5c7394 #fff;border-radius:2px}
-.camera-tools button:hover:not(:disabled){background:linear-gradient(180deg,#fff 0%,#e4eefc 52%,#d1e1f6 100%);border-color:#174db7;color:#174db7}
-.camera-tools button:active:not(:disabled){background:#c6d3e4;border-color:#5c7394 #fff #fff #5c7394}
-.camera-tools button:disabled{opacity:.48;cursor:not-allowed}
+.camera-tools [type=button]{cursor:pointer;min-width:34px;min-height:34px;padding:4px 9px;font:700 12.5px/1.2 Tahoma,'Microsoft YaHei',sans-serif;color:#102646;background:linear-gradient(180deg,#f8fbff 0%,#dfe7f2 52%,#ced8e7 100%);border:1px solid;border-color:#fff #5c7394 #5c7394 #fff;border-radius:2px}
+.camera-tools [type=button]:hover:not(:disabled){background:linear-gradient(180deg,#fff 0%,#e4eefc 52%,#d1e1f6 100%);border-color:#174db7;color:#174db7}
+.camera-tools [type=button]:active:not(:disabled){background:#c6d3e4;border-color:#5c7394 #fff #fff #5c7394}
+.camera-tools [type=button]:disabled{opacity:.48;cursor:not-allowed}
 .map-message{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);max-width:min(320px,calc(100% - 24px));padding:10px 14px;text-align:center;font:600 12.5px/1.5 system-ui,sans-serif;color:#102646;background:linear-gradient(180deg,#eef4fb 0%,#d6deea 100%);border:1px solid #4e678a;border-top:5px solid #174db7;border-radius:2px;box-shadow:inset 1px 1px 0 #fff,0 4px 12px #1026463d}
 [data-map-state="error"] .map-message{color:#5a140e;background:linear-gradient(180deg,#fff6df 0%,#f7deda 100%);border-color:#9e2a1f;border-top-color:#c42b1c}
 .map-message a{color:#174db7;font-weight:700;text-underline-offset:2px}
 .map-caption{position:absolute;bottom:6px;left:8px;pointer-events:none;font:10px/1.35 system-ui,sans-serif;color:#102646;background:#d6deeaeb;border:1px solid;border-color:#7c91b0 #f6faff #f6faff #7c91b0;border-radius:2px;padding:2px 6px;box-shadow:0 1px 2px #10264624}
-.map-pin:focus-visible,.camera-tools button:focus-visible,.map-message a:focus-visible{outline:2px solid #174db7;outline-offset:2px;box-shadow:0 0 0 4px #b8f55a}
-@media(max-width:650px){.map-pin{max-width:110px;padding:4px 6px}.map-pin strong{font-size:11.5px}.camera-tools{right:6px;top:8px;gap:2px;padding:2px}.camera-tools button{min-width:32px;min-height:32px;padding:4px 7px;font-size:12px}.map-caption{left:6px;bottom:5px}}
+.map-pin:focus-visible,.camera-tools [type=button]:focus-visible,.map-message a:focus-visible{outline:2px solid #174db7;outline-offset:2px;box-shadow:0 0 0 4px #b8f55a}
+@media(max-width:650px){.map-pin{max-width:110px;padding:4px 6px}.map-pin strong{font-size:11.5px}.map-caption{left:6px;bottom:5px}}
+@media(max-width:760px),(pointer:coarse){
+  .camera-tools{right:6px;top:8px;gap:2px;padding:2px}
+  .camera-tools [type=button]{min-width:32px;min-height:32px;padding:4px 7px;font-size:12px;white-space:nowrap}
+}
 .social-pin,.dining-pin{grid-template-columns:minmax(0,1fr);min-width:92px;max-width:clamp(128px,13vw,184px)}
 .social-pin .pin-meta,.dining-pin .pin-meta{white-space:nowrap;margin-bottom:2px;padding-bottom:2px}
 .meal-place{min-width:0;text-overflow:ellipsis;overflow:hidden;font-weight:500}

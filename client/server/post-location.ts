@@ -7,20 +7,59 @@ export interface PostSite {
   aliases: string[]
   walls?: number[]
 }
+type Boundary = [number,number][][]
 export interface PostMap {
   bounds: [number, number, number, number]
+  boundary?: Boundary
   sites: PostSite[]
 }
-export interface PostFix { x: number; z: number; virtual: boolean }
-const GRID = 5
+export interface PostFix { x: number; z: number; virtual: boolean; radius?: number }
+export const BUILDING_RADIUS = 40
+export const AREA_RADIUS = 200
 const NEAR = 15
 
-export function publicFix(map: PostMap, x: number, z: number, virtual: boolean): PostFix | null {
+// Even-odd rings include campus exclusions. For area posts the uncertainty
+// circle must not intersect any edge, including a corner of an inner ring.
+export function withinCampus(rings:Boundary, x:number, z:number, radius=0) {
+  let inside=false
+  for (const ring of rings) {
+    let [ax,az]=ring[ring.length-1]!
+    for (const [bx,bz] of ring) {
+      if ((az>z)!==(bz>z) && x < ax+(z-az)*(bx-ax)/(bz-az)) inside=!inside
+      if (radius) {
+        const dx=bx-ax, dz=bz-az
+        const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz || 1)))
+        if ((ax+t*dx-x)**2+(az+t*dz-z)**2 <= radius**2) return false
+      }
+      ax=bx; az=bz
+    }
+  }
+  return inside
+}
+
+// Check the measurement locally, then also check the coarser centre that
+// the server will receive. Neither the unrounded point nor a building is sent.
+export function areaCentre(rings:Boundary, x:number, z:number, radius:number) {
+  if (!Number.isFinite(radius) || radius<=BUILDING_RADIUS || radius>AREA_RADIUS) return null
+  const x50=Math.round(x/50)*50, z50=Math.round(z/50)*50
+  if (!withinCampus(rings,x50,z50,radius)) return null
+  if ((x!==x50 || z!==z50) && !withinCampus(rings,x,z,radius)) return null
+  return {x:x50,z:z50}
+}
+
+export function publicFix(map: PostMap, x: number, z: number, virtual: boolean, radius?:number): PostFix | null {
   const [west, north, east, south] = map.bounds
   if (!Number.isFinite(x) || !Number.isFinite(z) || typeof virtual !== 'boolean' ||
       x < west || x > east || z < north || z > south) return null
-  const grid = (n:number, lo:number, hi:number) => GRID * Math.max(Math.ceil(lo/GRID), Math.min(Math.floor(hi/GRID), Math.round(n/GRID)))
-  return {x:grid(x,west,east), z:grid(z,north,south), virtual}
+  if (radius!==undefined) {
+    if (virtual || !map.boundary) return null
+    const centre=areaCentre(map.boundary,x,z,radius)
+    return centre && {...centre,virtual,radius}
+  }
+  const grid = (n:number, lo:number, hi:number) => 5 * Math.max(Math.ceil(lo/5), Math.min(Math.floor(hi/5), Math.round(n/5)))
+  const fix={x:grid(x,west,east), z:grid(z,north,south), virtual}
+  if (map.boundary && (!withinCampus(map.boundary,x,z) || !withinCampus(map.boundary,fix.x,fix.z))) return null
+  return fix
 }
 
 // Even-odd containment also handles courtyards and buildings with separate wings.
@@ -38,7 +77,8 @@ function distanceSquared(walls:number[], x:number, z:number) {
   return inside && x>=left && x<=right ? 0 : nearest
 }
 
-export function postPlaceId(map:PostMap, {x,z}:PostFix) {
+export function postPlaceId(map:PostMap, {x,z,radius}:PostFix) {
+  if (radius!==undefined) return `point:${x}:${z}`
   let best = NEAR**2, tie = Infinity, id = ''
   for (const site of map.sites) {
     const centre = (site.anchor[0]-x)**2 + (site.anchor[2]-z)**2

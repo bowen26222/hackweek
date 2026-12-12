@@ -341,7 +341,7 @@ test('approximate and precise pins expire; old callbacks cannot move or clear a 
   t.mock.timers.tick(1)
   assert.equal(gps.approximate.value,null)
 
-  api.emit(0,lon,lat,151)
+  api.emit(0,lon,lat,201)
   assert.equal(gps.approximate.value,null)
   assert.equal(gps.point.value,null)
   api.emit(0,lon,lat,40)
@@ -535,7 +535,7 @@ test('no-callback deadlines end unconfirmed watches and cancelled timers cannot 
   assert.equal(api.records.length,3)
 })
 
-test('stationary timestamp does not turn a 90 m fix into a timeout or a public address', async t => {
+test('stationary timestamp cannot extend the lifetime of a 90 m fix or create a building pin', async t => {
   t.mock.timers.enable({apis:['setTimeout','Date'],now:100_000})
   const api = new MockGeolocation(), restore = mockBrowser(api), scope = effectScope()
   const gps = scope.run(()=>useCampusLocation())!
@@ -594,6 +594,53 @@ test('stationary browser can improve a coarse watch via a fresh one-shot fix wit
   api.requests[4].success(fix(3))
   assert.equal(gps.point.value,null)
   assert.equal(gps.status.value,'idle')
+})
+
+test('a granted browser recovers from timeout and duplicate timestamps while writing; no prompt on compose',async t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date'],now:100_000})
+  const api=new MockGeolocation(),restore=mockBrowser(api),scope=effectScope()
+  const {permission}=permissionEnvironment(t,'prompt')
+  t.after(()=>{scope.stop();restore()})
+  const gps=scope.run(()=>useCampusLocation())!
+  const longitude=114.4257035, latitude=30.5152280
+  const fix=(accuracy:number,timestamp=Date.now())=>({coords:{longitude,latitude,accuracy},timestamp} as GeolocationPosition)
+  gps.refresh()
+  assert.equal(api.records.length,0)
+  gps.start()
+  await settle()
+  t.mock.timers.tick(21_000)
+  gps.refresh()
+  assert.equal(api.requests.length,0)
+  permission.state='granted'
+  permission.dispatchEvent(new Event('change'))
+  gps.refresh()
+  assert.equal(api.requests.length,1)
+  api.requests[0].error({code:3} as GeolocationPositionError)
+  t.mock.timers.tick(2_000)
+  const first=fix(164)
+  api.requests[1].success(first)
+  assert.equal(gps.point.value,null)
+  assert.deepEqual(gps.approximate.value,campusPoint(longitude,latitude))
+  assert.equal(gps.message.value,'校内附近 · 精度约 164 米')
+  t.mock.timers.tick(5_000)
+  api.requests[2].success(first)
+  t.mock.timers.tick(2_000)
+  api.requests[3].error({code:2} as GeolocationPositionError)
+  t.mock.timers.tick(4_000)
+  assert.equal(gps.approximate.value,null)
+  api.requests[4].success(fix(6))
+  assert.deepEqual(gps.point.value,campusPoint(longitude,latitude))
+  gps.refresh()
+  api.requests[5].success(fix(164))
+  assert.equal(gps.accuracy.value,6)
+  gps.refresh()
+  api.requests[6].error({code:1} as GeolocationPositionError)
+  t.mock.timers.tick(30_000)
+  gps.refresh()
+  assert.equal(api.requests.length,7)
+  assert.equal(gps.status.value,'denied')
+  assert.equal(gps.point.value,null)
+  assert.equal(gps.approximate.value,null)
 })
 
 test('insecure and unsupported starts do not create watches and can be retried', t => {

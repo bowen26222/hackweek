@@ -167,7 +167,7 @@ function parsePost(input, postMap, image = null) {
     throw new SocialError(400, 'invalid_json', '请求正文必须是 JSON 对象。')
   }
   const fix = input.location
-  const location = fix && publicFix(postMap, fix.x, fix.z, fix.virtual)
+  const location = fix && publicFix(postMap, fix.x, fix.z, fix.virtual, fix.radius)
   if (!location || 'placeId' in input) {
     throw new SocialError(400, 'invalid_place', '需要地图范围内的自动定位，不能手动指定地点。')
   }
