@@ -177,6 +177,45 @@ test('contains static paths and never exposes sources, dotfiles, or traversal ta
   }
 })
 
+test('external links open the public campus page without allowing cross-site reads or writes', async t => {
+  const root = await fixtureSite(t)
+  const host = 'campus.example:28443'
+  const site = await runningServer(t, { root, community: true, origin: `https://${host}` })
+  const navigation = {
+    Host: host,
+    Referer: 'https://github.com/',
+    'Sec-Fetch-Site': 'cross-site',
+    'Sec-Fetch-Mode': 'navigate',
+    'Sec-Fetch-Dest': 'document',
+  }
+  for (const pathname of ['/', '/index.html?from=github']) {
+    const page = await site.request(pathname, { headers: navigation })
+    assert.equal(page.status, 200)
+    assert.match(page.headers['content-type'], /^text\/html/)
+    assert.match(page.text, /今天的校园/)
+    assert.equal(page.headers['access-control-allow-origin'], undefined)
+  }
+
+  for (const [pathname, overrides, method] of [
+    ['/', { Host: 'wrong.example' }],
+    ['/', { Origin: 'https://other.example' }],
+    ['/', { 'Sec-Fetch-Dest': 'iframe' }],
+    ['/', { 'Sec-Fetch-Mode': 'cors' }],
+    ['/', {}, 'POST'],
+    ['/static/data.json', {}],
+    ['/api/social/feed', {}],
+    ['/api/social/posts', { Origin: `https://${host}` }, 'POST'],
+    ['/api/social/schedule/terms', { Origin: `https://${host}` }, 'POST'],
+  ]) {
+    const response = await site.request(pathname, { method, headers: { ...navigation, ...overrides } })
+    assert.equal(response.status, 403, pathname)
+    assert.equal(response.json().error.code, 'forbidden')
+  }
+
+  const local = await runningServer(t, { root })
+  const headers = { ...navigation, Host: `127.0.0.1:${local.port}` }
+  assert.equal((await local.request('/', { headers })).status, 403)
+})
 test('rejects arbitrary hosts and cross-origin browser requests', async (t) => {
   const root = await fixtureSite(t)
   const site = await runningServer(t, { root, apiKey: '' })

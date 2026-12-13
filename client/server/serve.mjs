@@ -80,7 +80,11 @@ function requestOrigin(value, community, publicOrigin) {
   }
 }
 
-function checkRequestBoundary(request, { community, publicOrigin, requireOrigin }) {
+function isIndexPath(pathname) {
+  return pathname === '/' || pathname === '/index.html'
+}
+
+function checkRequestBoundary(request, { community, publicOrigin, pathname, requireOrigin }) {
   const expected = requestOrigin(request.headers.host, community, publicOrigin)
   if (!expected) {
     throw new HttpError(403, 'forbidden', community ? '请求主机无效。' : '仅允许通过本机回环地址访问。')
@@ -88,7 +92,10 @@ function checkRequestBoundary(request, { community, publicOrigin, requireOrigin 
 
   const fetchSite = request.headers['sec-fetch-site']
   if (fetchSite && !['same-origin', 'none'].includes(fetchSite.toLowerCase())) {
-    throw new HttpError(403, 'forbidden', '仅允许同源请求。')
+    // Following an external link to the public app is a navigation, not an API call.
+    const publicEntry = community && isIndexPath(pathname) && request.method === 'GET' &&
+      request.headers['sec-fetch-mode'] === 'navigate' && request.headers['sec-fetch-dest'] === 'document'
+    if (!publicEntry) throw new HttpError(403, 'forbidden', '仅允许同源请求。')
   }
 
   const origin = request.headers.origin
@@ -344,7 +351,7 @@ async function publicFile(root, pathname) {
   let candidate
   let isIndex = false
 
-  if (pathname === '/' || pathname === '/index.html') {
+  if (isIndexPath(pathname)) {
     base = root
     candidate = path.join(root, 'index.html')
     isIndex = true
@@ -444,7 +451,7 @@ function createHandler({ root, apiKey, fetchImpl, cli, community, publicOrigin, 
       const isSocialWrite = isSocial && ['POST', 'PUT'].includes(request.method)
       const personal = /^\/api\/bingyan\/(connect|terms|schedule)$/.exec(pathname)
       if (personal && community) throw new HttpError(404, 'not_found', '共享站点不提供个人授权，请使用本机版。')
-      checkRequestBoundary(request, { community, publicOrigin, requireOrigin: isSocialWrite || Boolean(personal) })
+      checkRequestBoundary(request, { community, publicOrigin, pathname, requireOrigin: isSocialWrite || Boolean(personal) })
       if (personal) {
         if (request.method !== 'POST') throw new HttpError(405, 'method_not_allowed', '请使用 POST。')
         const result = await bingyanImport(personal[1], searchParams, { apiKey, fetchImpl, cli })
